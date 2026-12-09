@@ -2808,7 +2808,7 @@ var ClayShapes = (function () {
     var a1 = g(ix, iy + 1, fx, fy - 1) + u * (g(ix + 1, iy + 1, fx - 1, fy - 1) - g(ix, iy + 1, fx, fy - 1));
     return 1.4 * (a0 + v * (a1 - a0));                 // about -1..1
   }
-  function pattern_value(kind, A, R, P, s, z, seed) {
+  function pattern_value(kind, A, R, P, s, z, seed, sharp) {
     if (kind === 'NONE' || !A) return 0;
     P = Math.max(P, 1e-6);
     var TP = 2 * Math.PI;
@@ -2835,7 +2835,11 @@ var ClayShapes = (function () {
         var wx = cx + 0.45 * gnoise(cx + 7.3, cy + 1.7, R, sd + 17), wy = cy + 0.45 * gnoise(cx + 3.1, cy + 9.2, R, sd + 29);
         // ridges sit where the noise crosses zero; kept at least a clay line wide (thin ones can't print)
         var r1 = 1 - Math.min(1, Math.abs(gnoise(wx, wy, R, sd)) * 1.7), r2 = 1 - Math.min(1, Math.abs(gnoise(2 * wx, 2 * wy, 2 * R, sd + 5)) * 1.7);
-        return A * (2 * (0.85 * Math.pow(r1, 1.6) + 0.15 * Math.pow(r2, 1.6)) - 0.75);
+        // sharp (0-1, Dec 2026): blends in a smoothstep of the ridge height, for steeper sides with flatter ridge tops and
+        // valleys. The lowest and highest points stay the same. The app picks the most that keeps within the overhang limit.
+        var cr = 0.85 * Math.pow(r1, 1.6) + 0.15 * Math.pow(r2, 1.6);
+        if (sharp > 0) cr += Math.min(1, sharp) * (cr * cr * (3 - 2 * cr) - cr);
+        return A * (2 * cr - 0.75);
     }
     return 0;
   }
@@ -3086,6 +3090,8 @@ var ClayShapes = (function () {
     (spec.effects || []).forEach(function (e) {
       if (e && e.kind && e.kind !== 'NONE' && (Number(e.depth) || Number(e.depth_top))) self.layers.push(layer(e.kind, Number(e.depth), Number(e.repeats || 1), Number(e.pitch || 30), e.seed, e.where, e.mask, e.depth_top));
     });
+    // coral sharpness: a number (0-1) or a profile up the piece {h: spacing in mm, w: [values]}; read at point() time
+    this.coral_sharp = spec.coral_sharp && typeof spec.coral_sharp === 'object' ? spec.coral_sharp : Math.max(0, Math.min(1, Number(spec.coral_sharp) || 0));
     this.Atot = this.layers.reduce(function (a, L) { return a + Math.max(Math.abs(L.A), Math.abs(L.At)); }, 0);
     // Sculpting and the cage leave stacking pieces alone: the foot and rim have to match exactly.
     this.sculpt = this.stack ? null : grid_decode(spec.sculpt, true);
@@ -3239,7 +3245,7 @@ var ClayShapes = (function () {
       var d = 0, f = 1;
       for (var li = 0; li < this.layers.length; li++) {
         var Ly = this.layers[li], Az = Ly.At === Ly.A ? Ly.A : Ly.A + (Ly.At - Ly.A) * Math.min(1, Math.max(0, z / this.Hb));
-        var v = pattern_value(Ly.kind, Az, Ly.R, Ly.P, i / this.n, z, Ly.seed);
+        var v = pattern_value(Ly.kind, Az, Ly.R, Ly.P, i / this.n, z, Ly.seed, Ly.kind === 'CORAL' ? this._sharp(z) : 0);
         if (Ly.mask) v *= Math.max(0, Math.min(1, grid_sample(Ly.mask, i / this.n, z / this.Hb)));
         d += v;
       }
@@ -3253,6 +3259,14 @@ var ClayShapes = (function () {
     }
     if (hz > 0) { var dF = this.face(z) - (inset || 0); if (x > dF) x = dF; }     // the flat landing strip
     return [x, y];
+  };
+  Shape.prototype._sharp = function (z) {
+    var c = this.coral_sharp;
+    if (typeof c === 'number') return c;
+    if (!c || !c.w || !c.w.length) return 0;
+    var t = z / c.h - 1, j = Math.floor(t), f = t - j, w = c.w, m = w.length - 1;   // w[0] is at height h
+    if (j < 0) return w[0]; if (j >= m) return w[m];
+    return w[j] + f * (w[j + 1] - w[j]);
   };
   // handle flat: how fully it is cut at height z (0 = round, 1 = full flat)
   Shape.prototype._hz = function (z) {
@@ -4697,7 +4711,7 @@ var ClayShapes = (function () {
   }
   function spec() {
     var pf = patternFit().f;
-    return { outline: state.outline, width: state.width, length: state.length, tip_width: state.tip_width, height: state.height,
+    var sp = { outline: state.outline, width: state.width, length: state.length, tip_width: state.tip_width, height: state.height,
       lobes: state.lobes, lobe_depth: state.lobe_depth, twist: state.twist, profile: state.profile, pattern: state.pattern,
       depth: state.depth * pf, depth_top: state.depth_vary ? state.depth_top * pf : null, repeats: state.repeats, pitch: state.pitch, fade_top: state.fade_top, fade_bottom: state.fade_bottom,
       rim: state.rim, tilt: state.tilt, drop: state.drop, tab_h: state.tab_h, wave_n: state.wave_n, wave_d: state.wave_d,
@@ -4711,6 +4725,84 @@ var ClayShapes = (function () {
         return { kind: e.kind, depth: e.depth * pf, depth_top: e.vary ? e.depth_top * pf : null, repeats: e.repeats, pitch: e.pitch, seed: e.seed, where: e.where, mask: e.where === 'PAINT' ? e.mask : null };
       }),
       sculpt: state.sculpt, cage: state.cage_on ? state.cage : null };
+    sp.coral_sharp = coralFit(sp).sharp;
+    return sp;
+  }
+  // Coral ridges as crisp as fit (Dec 2026, Matt: "could be a little more pronounced", "sharper only where it fits").
+  // Sharper ridges have steeper sides, so each layer steps further from the one below. On the shape itself (before
+  // slicing) this finds, layer by layer, the most sharpness (0 = the original soft coral, 1 = full) that keeps the
+  // layer steps 3% inside the overhang limit, measured the way the slicer does (each wall point's distance to the
+  // nearest point of the layer below). Near a steep part of the piece the coral stays soft; it sharpens gradually
+  // (at most 0.08 per layer) where there is room. Fixed layer height is assumed, so adaptive layers only make it
+  // safer. The result is a profile up the piece, cached per design.
+  var CORAL_FIT_N = 160, CORAL_RAMP = 0.08, coralCache = { key: null, val: null };
+  function coralFit(sp) {
+    var none = { sharp: 0, mean: 0, max: 0, soft: 0, used: 0, limit: 0 };
+    var has = sp.pattern === 'CORAL' && (sp.depth || sp.depth_top);
+    (sp.effects || []).forEach(function (e) { if (e.kind === 'CORAL' && (e.depth || e.depth_top)) has = true; });
+    if (!has) { coralCache = { key: null, val: none }; return none; }
+    var K = k(), LW = state.LineW || 3, LH = state.LayerH || 1, limit = (state.MaxStep || 35) / 100 * LW;
+    var key = JSON.stringify([sp, K, LW, LH, state.MaxStep]);
+    if (coralCache.key === key) return coralCache.val;
+    if (coralCache.val && typeof stroke !== 'undefined' && (stroke || cageDrag)) return coralCache.val;   // mid brush stroke: refit when it ends
+    var val = none;
+    try {
+      var sh = new S.Shape(Object.assign({}, sp, { coral_sharp: 0 }), CORAL_FIT_N), n = sh.n, h = LH / K, i, j;
+      var top = Infinity; for (i = 0; i < n; i++) top = Math.min(top, sh.rim(i));
+      var nl = Math.floor(top / h) - 1, P0 = [], P1 = [];
+      if (nl < 3) throw 0;
+      for (j = 0; j < nl; j++) {
+        var z = (j + 1) * h, a = [], b = [];
+        sh.coral_sharp = 0; for (i = 0; i < n; i++) a.push(sh.point(i, z));
+        sh.coral_sharp = 1; for (i = 0; i < n; i++) b.push(sh.point(i, z));
+        P0.push(a); P1.push(b);
+      }
+      var at = function (j, i, w) { var p = P0[j][i], q = P1[j][i]; return [p[0] + w * (q[0] - p[0]), p[1] + w * (q[1] - p[1])]; };
+      var pairStep = function (jj, wa, wb) {             // largest step from layer jj-1 (sharpness wa) to jj (wb), printed mm
+        var worst = 0;
+        for (var ii = 0; ii < n; ii++) {
+          var p = at(jj, ii, wb), best = Infinity;
+          for (var o = -4; o < 4; o++) {                 // nearest point on the segments of the layer below, near this angle
+            var A = at(jj - 1, (ii + o + n) % n, wa), B = at(jj - 1, (ii + o + 1 + n) % n, wa);
+            var dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy;
+            var t = L2 > 0 ? Math.max(0, Math.min(1, ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2)) : 0;
+            best = Math.min(best, Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy));
+          }
+          if (best > worst) worst = best;
+        }
+        return worst * K;
+      };
+      var target = limit * 0.97, w = [], soft = 0;
+      // 1. each pair of layers on its own: the most sharpness (same on both) that fits
+      for (j = 1; j < nl; j++) {
+        var s0 = pairStep(j, 0, 0); soft = Math.max(soft, s0);
+        if (s0 >= target) { w[j] = 0; continue; }
+        if (pairStep(j, 1, 1) <= target) { w[j] = 1; continue; }
+        var lo = 0, hi = 1;
+        for (var it = 0; it < 6; it++) { var mid = (lo + hi) / 2; if (pairStep(j, mid, mid) <= target) lo = mid; else hi = mid; }
+        w[j] = lo;
+      }
+      w[0] = w[1];
+      // 2. a layer is no sharper than the pairs it belongs to, and sharpness changes gradually
+      var wl = []; for (j = 0; j < nl; j++) wl[j] = Math.min(w[j], j + 1 < nl ? w[j + 1] : w[j]);
+      for (var pass = 0; pass < 6; pass++) {
+        for (j = 1; j < nl; j++) wl[j] = Math.min(wl[j], wl[j - 1] + CORAL_RAMP);
+        for (j = nl - 2; j >= 0; j--) wl[j] = Math.min(wl[j], wl[j + 1] + CORAL_RAMP);
+        // 3. check the real steps with the profile; ease off anywhere still over
+        var over = false;
+        for (j = 1; j < nl; j++) if ((wl[j] > 0 || wl[j - 1] > 0) && pairStep(j, wl[j - 1], wl[j]) > target) {
+          wl[j] = Math.max(0, wl[j] - 0.15); wl[j - 1] = Math.max(0, wl[j - 1] - 0.15); over = true;
+        }
+        if (!over) break;
+      }
+      var used = 0; for (j = 1; j < nl; j++) used = Math.max(used, pairStep(j, wl[j - 1], wl[j]));
+      if (used > Math.max(target, soft) + 1e-6) wl = wl.map(function () { return 0; });    // never worse than the soft coral
+      var wr = wl.map(function (x) { return Math.round(x * 100) / 100; }), mean = wr.reduce(function (s2, x) { return s2 + x; }, 0) / nl;
+      var mx = Math.max.apply(null, wr);
+      val = { sharp: mx <= 0 ? 0 : (Math.min.apply(null, wr) >= 1 ? 1 : { h: Math.round(h * 1e4) / 1e4, w: wr }), mean: mean, max: mx, soft: soft, used: used, limit: limit };
+    } catch (err) { val = none; }
+    coralCache = { key: key, val: val };
+    return val;
   }
   function clayS() {
     return C.settings({ LayerH: state.LayerH, LineW: state.LineW, Speed: state.Speed, Mix: state.Mix, BaseLayers: state.slab ? 0 : state.BaseLayers,
@@ -4984,6 +5076,10 @@ var ClayShapes = (function () {
       if (lastRes.ok && pfit.f < 1)            // smooth inner line: the patterns were fitted to keep the two lines touching
         lastRes.info += '\nSmooth inner line: patterns made shallower to fit, ' + pfit.printed.toFixed(1) + ' mm -> ' + pfit.max.toFixed(2) +
           ' mm deep (printed), so the two lines keep touching. Your pattern settings are unchanged; turn the option off for full depth.';
+      var cfit = coralCache.val;
+      if (lastRes.ok && cfit && cfit.limit > 0)        // coral: how crisp the ridges could be made within the overhang limit
+        lastRes.info += '\nCoral ridges: ' + (cfit.max <= 0 ? 'kept soft (the piece is already near the overhang limit)'
+          : (cfit.mean >= 0.995 ? 'fully crisp.' : 'crisp where they fit (' + Math.round(cfit.mean * 100) + '% on average), softer near the steepest parts of the piece, to stay inside the overhang limit.'));
       setPath(lastRes); applyView(); setStatus(lastRes); drawBottom(lastRes); refreshNameHint();
       sliceHandle(sh, K);
       var mi = lastRes.ok ? lastRes.max_initials : 0;
@@ -5161,7 +5257,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.12.09';
+  var APP_VERSION = '2026.12.09b';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),
@@ -5344,7 +5440,7 @@ var ClayShapes = (function () {
       NONE: 'a plain wall', RIBS: 'straight ridges running up the wall', SPIRAL: 'ridges that wind around the piece as it rises',
       BANDS: 'rings around the piece', BUBBLES: 'rows of round bumps', DIAMONDS: 'a criss-cross of raised diamonds',
       SCALLOPS: 'rounded flutes running up the wall', WEAVE: 'strands that pass over and under each other, like a basket',
-      CORAL: 'branching ridges laid out at random (change the Variant for a different layout)'
+      CORAL: 'branching ridges laid out at random (change the Variant for a different layout); made as crisp as the shape allows'
     },
     cage: 'Shapes the whole piece with a few dots, as well as the side shape. Each dot bulges or pinches the wall around it, and the wall blends smoothly between dots. Dots on the top ring also lift or drop the rim, which the printer builds directly with tilted layers.',
     sculpt: 'Brush over the 3D picture to press the wall in or pull it out. Use Smooth to soften bumps that come out too sharp. Big, gentle changes print best in wet clay.',

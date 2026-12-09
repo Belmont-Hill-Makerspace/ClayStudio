@@ -24,7 +24,7 @@ Clay Studio is a single web page. There's nothing to install and no account to m
 | Tulip vase | 90 mm wide, 130 mm tall, fluted, with a wavy rim |
 | Ornament | 65 mm wide, 70 mm tall, twisted star, optional hanger tabs |
 
-**Surface patterns:** vertical ribs, spiral ribs, diamonds, bubbles, weave and coral. Which ones are offered depends on the shape. Coral is laid out at random; its **Variant** number gives a different layout. Any pattern can go **All over** or **Only where painted**: choose that, then brush over the 3D picture where the pattern should go (painted areas show in blue). **Add another pattern on top** layers up to two more patterns (three in advanced settings), each with its own size and its own painted area.
+**Surface patterns:** vertical ribs, spiral ribs, diamonds, bubbles, weave and coral. Which ones are offered depends on the shape. Coral is laid out at random; its **Variant** number gives a different layout. Coral ridges are made as crisp as the piece allows: full crispness on straight walls, softer near flared or steep parts so the layer steps stay inside the overhang limit. The printer report says how crisp they came out. Any pattern can go **All over** or **Only where painted**: choose that, then brush over the 3D picture where the pattern should go (painted areas show in blue). **Add another pattern on top** layers up to two more patterns (three in advanced settings), each with its own size and its own painted area.
 
 **Freeform shaping:**
 

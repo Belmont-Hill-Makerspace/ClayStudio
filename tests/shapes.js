@@ -180,6 +180,26 @@ function sliced(key, extra, opts) {
   check('smooth inner line: every shape slices, inner line smooth', bad.length === 0, wob + (bad.length ? '; failing: ' + bad.join(', ') : ''));
 }
 
+// 7e. coral sharpened where it fits (Dec 2026): the app's coralFit() never makes the slicer's largest layer step go over
+//     the student overhang limit, or over the soft coral's own step on a piece that was already over it
+{
+  const html = require('fs').readFileSync(process.argv[2] || 'index.html', 'utf8');
+  const src = html.slice(html.indexOf('  var CORAL_FIT_N'), html.indexOf('  function clayS()'));
+  const state = { LineW: 3, LayerH: 1, MaxStep: 35 }, stroke = null, cageDrag = null;
+  const coralFit = new Function('S', 'state', 'k', 'stroke', 'cageDrag', src + '\nreturn coralFit;')(S, state, () => K, stroke, cageDrag);
+  const pct = sp => { const sh = new S.Shape(sp, 240), r = C.generate(sh.clay_slicer(K), 0, sh.H * K, lib.settings(C), { top: sh.clay_top(K) });
+    const m = String(r.info).match(/Largest layer step: [\d.]+ mm \((\d+)%/); return m ? +m[1] : NaN; };
+  const bad = [], got = [];
+  for (const key of Object.keys(S.PRESETS)) {
+    const sp = lib.spec(S, key, { pattern: 'CORAL', repeats: 9, pitch: 26, depth: 1 }, K), f = coralFit(sp);
+    sp.coral_sharp = f.sharp; const after = pct(sp); sp.coral_sharp = 0; const before = pct(sp);
+    got.push(key + ' ' + Math.round(f.mean * 100) + '% ' + before + '->' + after);
+    if (!(after <= Math.max(35, before) + 1)) bad.push(key);
+  }
+  if (!(coralFit(lib.spec(S, 'TUMBLER', { pattern: 'CORAL', repeats: 9, pitch: 26, depth: 1 }, K)).mean > 0.5)) bad.push('TUMBLER not sharpened');
+  check('coral sharpened only where it fits (sharpness, step % soft->fitted)', bad.length === 0, got.join(', ') + (bad.length ? '; failing: ' + bad.join(', ') : ''));
+}
+
 // 8. initials: grooves, not a window, and one more solid layer above them
 {
   const { r, mv } = sliced('ESPRESSO', {}, { initials: 'AZ' }), plain = sliced('ESPRESSO', {});
