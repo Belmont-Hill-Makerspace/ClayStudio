@@ -58,9 +58,9 @@ The bar under the picture also shows the print time, the amount of clay, and how
 
 **Change depth up the piece** (under a pattern's Depth, and on each extra pattern) gives the pattern a second depth for the top: the depth blends from the foot to the top, so a texture can fade out or grow as it climbs.
 
-**Two-line walls** (Base and walls section; an option, off by default while it is being tested) prints every wall layer as two lines side by side (about 5.5 mm thick) for stronger walls on big or heavy pieces. Each layer swaps which line goes first and reverses the second, so there are no long travel moves. It takes about 1.7x the clay and time, and the walls are printed layer by layer instead of as a spiral. The print file's header says when it is on.
+**Two-line walls** (Base and walls section; an option, off by default while it is being tested) prints every wall layer as two lines side by side (about 5 mm thick) for stronger walls on big or heavy pieces. The lines sit 70% of a line width apart, centre to centre, so they overlap and fuse (the first printer test at 85% left them apart). Teachers can change this with **Two-line spacing**: lower it if the lines come apart, raise it to save clay. Each layer swaps which line goes first and reverses the second, so there are no long travel moves. It takes about 1.7x the clay and time, and the walls are printed layer by layer instead of as a spiral. The print file's header says when it is on.
 
-**Smooth inner line** (with Two-line walls) keeps the inner line on the shape without its patterns, so the pattern is only on the outside and the inside stays smooth. The two lines overlap about 0.45 mm, so Clay Studio automatically makes deeper patterns shallower (all of them together, to 0.4 mm printed) so the lines keep touching at the pattern's peaks. Your pattern settings stay as you set them; the printer report says when patterns were fitted, and turning the option off brings back the full depth.
+**Smooth inner line** (with Two-line walls) keeps the inner line on the shape without its patterns, so the pattern is only on the outside and the inside stays smooth. The two lines overlap by the part of a line not used by the spacing (0.9 mm at 70%), so Clay Studio automatically makes deeper patterns shallower (all of them together, to 0.85 mm printed at 70%) so the lines keep touching at the pattern's peaks. Your pattern settings stay as you set them; the printer report says when patterns were fitted, and turning the option off brings back the full depth.
 
 **Woven base** (Base and walls section; an option, off by default while it is being tested) makes the middle base layer one ring inside the wall plus straight lines crossing the rings below, to tie the base together. Off by default; the print file's header says when it is on.
 
@@ -93,7 +93,9 @@ On a computer, drag the edge of the settings panel to make it wider or narrower,
 
 ## For teachers
 
-**Advanced settings** at the bottom of the page unlock every shape option, the clay printer settings (including clay flow, shrinkage, priming loop and first-layer speed), and STL export for plastic printers. Safety limits become warnings only. It asks for a code. Ask the makerspace for it, and turn advanced settings off again before handing a computer back to a student.
+**Advanced settings** at the bottom of the page unlock every shape option, the clay printer settings (including speed, clay flow, shrinkage, priming loop and first-layer speed), and STL export for plastic printers. Safety limits become warnings only. It asks for a code. Ask the makerspace for it, and turn advanced settings off again before handing a computer back to a student.
+
+**Print speed** is 20 mm/s by default (it was 25). At 25 mm/s the clay feed was grinding: the motor couldn't push the clay that fast, so the lines came out thin. If you hear grinding or clicking from the feed motor, slow down in Advanced settings or use softer clay. Printer settings always start from the defaults when the page is reloaded; a saved design brings back its shape, not its printer settings.
 
 ### Newer features still being tested
 

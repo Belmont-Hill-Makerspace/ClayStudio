@@ -428,8 +428,9 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
       <details>
         <summary>Base and walls</summary>
         <label class="check"><input type="checkbox" id="baseWeave"> Woven base <span class="hint">(the middle base layer crosses the rings to tie the base together; being tested)</span></label>
-        <label class="check"><input type="checkbox" id="twoLines"> Two-line walls <span class="hint">(stronger, about 5.5 mm thick; takes about 1.7x the clay and time; being tested)</span></label>
+        <label class="check"><input type="checkbox" id="twoLines"> Two-line walls <span class="hint">(stronger, about 5 mm thick; takes about 1.7x the clay and time; being tested)</span></label>
         <label class="check sub"><input type="checkbox" id="smoothInner"> Smooth inner line <span class="hint">(pattern only on the outside; deep patterns are made shallower automatically so the lines keep touching)</span></label>
+        <div class="teacher-only" data-num="wall_gap" data-label="Two-line spacing" data-unit="% of line" data-hint="lower = lines overlap more" data-min="50" data-max="90" data-step="1"></div>
       </details>
 
       <details class="teacher-only">
@@ -1628,7 +1629,7 @@ var ClayCore = (function () {
   var DEFAULTS = { LayerH: 1.0, LineW: 3.0, Flow: 1.0, FilDia: 1.75, Speed: 25.0, Mix: 0.85, BaseLayers: 3,
     ZigZag: false, BaseWeave: false, TwoLines: false, WallLoops: 1, Spacing: 1.0, Spiral: true, Center: true, BedX: 167.0, BedY: 167.0, BedZ: 280.0,
     MaxStep: 50.0, AutoFix: false, Height: 0.0, Adaptive: false, AdaptMin: 0.6, AdaptStep: 0.75,
-    SkirtLaps: 0, SkirtGap: 5.0, FirstSpeed: 0 };
+    SkirtLaps: 0, SkirtGap: 5.0, FirstSpeed: 0, WallGap: 0.7 };
 
   function mod(a, n) { return ((a % n) + n) % n; }
   function pyRound(x) {                       // Python 3 round(): halves go to even
@@ -2149,7 +2150,7 @@ var ClayCore = (function () {
   }
 
   // two-line walls on tilted layers: each point of the inner line takes the height and thickness of the nearest outer
-  // point (searched on a 3 mm grid; the inner line is only 2.55 mm in, so the rim's slope barely changes over it)
+  // point (searched on a 3 mm grid; the inner line is only about 2 mm in, so the rim's slope barely changes over it)
   function inner_with_heights(inner, pts) {
     var cell = 3.0, grid = {};
     pts.forEach(function (p, j) { var key = Math.floor(p[0] / cell) + ',' + Math.floor(p[1] / cell); (grid[key] || (grid[key] = [])).push(j); });
@@ -2174,7 +2175,7 @@ var ClayCore = (function () {
       var pts = lay.map(function (p) { return [p[0] + dx, p[1] + dy, p[2], p[3]]; }), i;
       moves.push(['layer', first_index + k, 0.0, Math.max.apply(null, pts.map(function (p) { return p[2]; }))]);
       var src3 = sl.inner && sl.inner[k] ? sl.inner[k].map(function (p) { return [p[0] + dx, p[1] + dy]; }) : pts.map(function (p) { return [p[0], p[1]]; });
-      var inn2 = s.TwoLines ? offset_inner_loops(src3, s.LineW * BASE_RING_SPACING, s.Spacing) : [];
+      var inn2 = s.TwoLines ? offset_inner_loops(src3, s.LineW * s.WallGap, s.Spacing) : [];
       if (inn2.length) {
         var ip = inner_with_heights(inn2[0], pts), fst = k % 2 === 0 ? pts : ip, snd = k % 2 === 0 ? ip : pts, lastp = null;
         for (i = moves.length - 1; i >= 0; i--) if (moves[i][0] === 'print') { lastp = moves[i]; break; }
@@ -2382,7 +2383,7 @@ var ClayCore = (function () {
     var s = {}, k;
     for (k in DEFAULTS) s[k] = DEFAULTS[k];
     if (kw) for (k in kw) if (kw[k] !== null && kw[k] !== undefined) s[k] = kw[k];
-    ['LayerH', 'LineW', 'Flow', 'FilDia', 'Speed', 'Spacing', 'BedX', 'BedY', 'BedZ', 'MaxStep', 'Height', 'AdaptMin', 'AdaptStep', 'SkirtGap', 'FirstSpeed']
+    ['LayerH', 'LineW', 'Flow', 'FilDia', 'Speed', 'Spacing', 'BedX', 'BedY', 'BedZ', 'MaxStep', 'Height', 'AdaptMin', 'AdaptStep', 'SkirtGap', 'FirstSpeed', 'WallGap']
       .forEach(function (k2) { s[k2] = Number(s[k2]); });
     s.Mix = (s.Mix === null || s.Mix === undefined) ? null : Number(s.Mix);
     s.BaseLayers = Math.trunc(Number(s.BaseLayers));
@@ -2509,7 +2510,8 @@ var ClayCore = (function () {
             src2 = resample_closed(make_ccw(lps2[0].map(function (p) { return [p[0] * scale, p[1] * scale]; })), s.Spacing).map(function (p) { return [p[0] + dx, p[1] + dy]; });
           }
         }
-        wall_inner[ii] = offset_inner_loops(src2, s.LineW * BASE_RING_SPACING, s.Spacing).slice(0, 1);   // two-line walls: the first true inward offset
+        wall_inner[ii] = offset_inner_loops(src2, s.LineW * s.WallGap, s.Spacing).slice(0, 1);   // two-line walls: the first true inward offset,
+        // WallGap line widths in (Dec 2026: 0.85 left the lines apart on the printer; 0.7 overlaps them by 0.9 mm)
       } else if (ii >= s.BaseLayers && !s.Spiral && s.WallLoops > 1) {
         wall_inner[ii] = radial_inner_loops(l, s.LineW, s.WallLoops - 1);
       }
@@ -3456,8 +3458,8 @@ var ClayShapes = (function () {
   var TEACHER_CODE = 'kiln';
   var TEACHER = false;
   var STUDENT_STEP = 35;   // % of the line: the steepest per-layer lean students may print
-  var CLAY_DEFAULTS = { shrink: 12, LayerH: 1, LineW: 3, Speed: 25, Mix: 0.85, BaseLayers: 3, MaxStep: TEACHER ? 45 : STUDENT_STEP,
-    Spiral: true, fdm: 'WALLED', wall: 1.6, floor: 2, view: 'SHAPE', initials: '', adaptive: true, SkirtLaps: 2, FirstSpeed: 15 };
+  var CLAY_DEFAULTS = { shrink: 12, LayerH: 1, LineW: 3, Speed: 20, Mix: 0.85, BaseLayers: 3, MaxStep: TEACHER ? 45 : STUDENT_STEP,
+    Spiral: true, fdm: 'WALLED', wall: 1.6, floor: 2, view: 'SHAPE', initials: '', adaptive: true, SkirtLaps: 2, FirstSpeed: 15, wall_gap: 70 };   // Dec 2026: 25 mm/s made the feed grind; two lines 85% apart didn't fuse
   var presetKey = 'ESPRESSO';
   var ALL_PATTERNS = ['NONE', 'RIBS', 'SPIRAL', 'BANDS', 'BUBBLES', 'DIAMONDS', 'SCALLOPS', 'WEAVE', 'CORAL'];
   // what students can change for each starting shape (ranges in finished mm)
@@ -3665,6 +3667,7 @@ var ClayShapes = (function () {
     document.getElementById('twoLines').checked = !!state.two_lines;
     document.getElementById('smoothInner').checked = !!state.smooth_inner;
     document.getElementById('smoothInner').disabled = !state.two_lines;      // only with two-line walls
+    if (numEls.wall_gap) numEls.wall_gap.forEach(function (el) { el.disabled = !state.two_lines; });
     var bl = document.querySelector('[data-num="BaseLayers"]');
     if (bl) bl.querySelectorAll('input').forEach(function (el) { el.disabled = on; });
   }
@@ -3974,7 +3977,7 @@ var ClayShapes = (function () {
   function setInner(sh, K) {
     if (innerMesh) { scene.remove(innerMesh); innerMesh.geometry.dispose(); innerMesh = null; }
     if (!sh) return;
-    var n = sh.n, LW = state.LineW || 3, inset = LW * (state.two_lines ? 1 + BASE_RING_SPACING_UI : 1) / K;
+    var n = sh.n, LW = state.LineW || 3, inset = LW * (state.two_lines ? 1 + wallGap() : 1) / K;
     var smooth = !!(state.two_lines && state.smooth_inner), R = 40, i, j, verts = [], faces = [];
     var zf = Math.min(sh.Hb * 0.5, (state.slab ? 0 : (state.BaseLayers || 0)) * (state.LayerH || 1) / K), rims = [];
     for (i = 0; i < n; i++) rims.push(sh.rim(i));
@@ -3997,7 +4000,8 @@ var ClayShapes = (function () {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     innerMesh = new THREE.Mesh(g, pieceMat); innerMesh.visible = pieceMesh ? pieceMesh.visible : true; scene.add(innerMesh);
   }
-  var BASE_RING_SPACING_UI = 0.85;                 // the engine's ring spacing: the second wall line sits 0.85 line widths in
+  // two-line walls: the inner line sits this many line widths in from the outer one (centre to centre)
+  function wallGap() { var g = Number(state.wall_gap); return (isFinite(g) && g > 0 ? g : 70) / 100; }
 
   // the handle, drawn where it will be joined on (it prints separately, so it isn't part of the nozzle path)
   function setHandle(mesh) {
@@ -4679,16 +4683,17 @@ var ClayShapes = (function () {
 
   // ---------- compute ----------
   function k() { return 1 / (1 - (state.shrink || 0) / 100); }
-  // Smooth inner line: the two lines overlap about 0.45 mm, so the patterns together are kept within 0.4 mm deep (printed)
+  // Smooth inner line: the two lines overlap by (1 - spacing) of a line, so the patterns together are kept 0.05 mm inside that (printed)
   // by shrinking every pattern depth by the same factor. The sliders keep the depths that were set; only the piece and
   // the print file use the fitted ones, so turning the option off brings the full depth back.
-  var SMOOTH_PATTERN_MAX = 0.4;     // lines 2.55 mm apart touch up to 3.0 mm: a pattern may push out at most 0.45 mm; 0.4 leaves a margin
+  // e.g. 3 mm lines 70% apart (2.1 mm) touch up to 3.0 mm: a pattern may push out at most 0.9 mm; 0.85 leaves a margin
+  function smoothMax() { return Math.max(0.1, (state.LineW || 3) * (1 - wallGap()) - 0.05); }
   function patternFit() {
     var tot = 0;
     if (state.pattern && state.pattern !== 'NONE') tot += Math.max(Math.abs(state.depth || 0), state.depth_vary ? Math.abs(state.depth_top || 0) : 0);
     (state.effects || []).forEach(function (e) { if (e && e.kind && e.kind !== 'NONE') tot += Math.max(Math.abs(e.depth || 0), e.vary ? Math.abs(e.depth_top || 0) : 0); });
-    var printed = tot * k(), on = !!(state.two_lines && state.smooth_inner) && printed > SMOOTH_PATTERN_MAX;
-    return { f: on ? SMOOTH_PATTERN_MAX / printed : 1, printed: printed };
+    var printed = tot * k(), mx = smoothMax(), on = !!(state.two_lines && state.smooth_inner) && printed > mx;
+    return { f: on ? mx / printed : 1, printed: printed, max: mx };
   }
   function spec() {
     var pf = patternFit().f;
@@ -4709,7 +4714,7 @@ var ClayShapes = (function () {
   }
   function clayS() {
     return C.settings({ LayerH: state.LayerH, LineW: state.LineW, Speed: state.Speed, Mix: state.Mix, BaseLayers: state.slab ? 0 : state.BaseLayers,
-      MaxStep: state.MaxStep, Spiral: state.Spiral, Adaptive: state.adaptive !== false, BaseWeave: !!state.base_weave, TwoLines: !!state.two_lines,
+      MaxStep: state.MaxStep, Spiral: state.Spiral, Adaptive: state.adaptive !== false, BaseWeave: !!state.base_weave, TwoLines: !!state.two_lines, WallGap: wallGap(),
       SkirtLaps: state.SkirtLaps, SkirtGap: 5, FirstSpeed: state.FirstSpeed });
   }
   var lastRes = null, lastKey = '', tPrev = 0, tSlice = 0;
@@ -4817,6 +4822,7 @@ var ClayShapes = (function () {
   // doesn't lose it (sculpting, painting and the cage can't be typed back in). Advanced settings are never saved:
   // they need the code each time. If storage is blocked (private browsing, full), it quietly does nothing.
   var SAVE_KEY = 'clayStudio.design.v1', saveTimer = null;
+  var PRINTER_KEYS = ['shrink', 'LayerH', 'LineW', 'Speed', 'Mix', 'BaseLayers', 'MaxStep', 'Spiral', 'adaptive', 'SkirtLaps', 'FirstSpeed', 'wall_gap'];
   function autosave() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
@@ -4842,8 +4848,12 @@ var ClayShapes = (function () {
     loadPreset(o.p); state.initials = o.s.initials || '';
     var untouched = canon(snap()) === canon(rec.snap);    // nothing changed from the starting shape: no need to say anything
     restore(rec.snap);
-    if (untouched) return true;
     var cut = canon(snap()) !== canon(rec.snap);         // the student limits brought something back in
+    // the printer settings always start from today's defaults (a design saved before a default changed, e.g. speed
+    // 25 -> 20 mm/s in Dec 2026, would otherwise bring the old value back); undo/redo still keep them
+    PRINTER_KEYS.forEach(function (key) { state[key] = CLAY_DEFAULTS[key]; });
+    applyLimits(); syncAll(); changed(true);
+    if (untouched) return true;
     var when = new Date(rec.at || Date.now());
     document.getElementById('restoredMsg').textContent = 'Picked up where you left off: your ' + S.PRESETS[o.p].label.toLowerCase() +
       ' from ' + when.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + '.' +
@@ -4972,7 +4982,7 @@ var ClayShapes = (function () {
       if (lastRes.ok && !TEACHER && steep > RIM_STUDENT) (lastRes.warnings = lastRes.warnings || []).push('RIM: ' + Math.round(steep));
       var pfit = patternFit();
       if (lastRes.ok && pfit.f < 1)            // smooth inner line: the patterns were fitted to keep the two lines touching
-        lastRes.info += '\nSmooth inner line: patterns made shallower to fit, ' + pfit.printed.toFixed(1) + ' mm -> ' + SMOOTH_PATTERN_MAX.toFixed(1) +
+        lastRes.info += '\nSmooth inner line: patterns made shallower to fit, ' + pfit.printed.toFixed(1) + ' mm -> ' + pfit.max.toFixed(2) +
           ' mm deep (printed), so the two lines keep touching. Your pattern settings are unchanged; turn the option off for full depth.';
       setPath(lastRes); applyView(); setStatus(lastRes); drawBottom(lastRes); refreshNameHint();
       sliceHandle(sh, K);
@@ -5151,7 +5161,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.11.19';
+  var APP_VERSION = '2026.12.09';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),
@@ -5187,7 +5197,7 @@ var ClayShapes = (function () {
     out.splice(i < out.length ? i + 1 : 1, 0, '; made with: Clay Studio ' + APP_VERSION + ' | saved ' + st.text + ' | file ' + name);
     if (state.slab) out.splice(i < out.length ? i + 2 : 2, 0, '; PRINT ONTO A SLAB: no base in this file. Touch off Z on top of the slab before starting.');
     else if (state.base_weave) out.splice(i < out.length ? i + 2 : 2, 0, '; BASE: woven (test) - the middle base layer is straight lines crossing the rings');
-    if (state.two_lines) out.splice(i < out.length ? i + 2 : 2, 0, '; WALLS: two lines (about 5.5 mm thick)' + (state.smooth_inner ? ', smooth inner line' : ''));
+    if (state.two_lines) out.splice(i < out.length ? i + 2 : 2, 0, '; WALLS: two lines ' + Math.round(wallGap() * 100) + '% of a line apart (about ' + ((state.LineW || 3) * (1 + wallGap())).toFixed(1) + ' mm thick)' + (state.smooth_inner ? ', smooth inner line' : ''));
     return out;
   }
   // design files: the whole design (everything Undo remembers), readable by Open design on any computer
@@ -5287,7 +5297,8 @@ var ClayShapes = (function () {
       shrink: 'How much this clay shrinks from wet to fired. The piece is printed this much bigger so the fired size matches.',
       LayerH: 'How thick each layer of clay is. Thinner layers look smoother and cope with steeper leans, but take longer.',
       LineW: 'How wide each printed line of clay is. Keep it close to the nozzle size.',
-      Speed: 'How fast the nozzle moves while printing. Slower gives the clay more time to settle.',
+      Speed: 'How fast the nozzle moves while printing. Faster also means the feed has to push clay faster: if you hear grinding or clicking from the feed motor, slow down (or soften the clay). 20 mm/s is the default.',
+      wall_gap: 'With two-line walls: how far the inner line sits from the outer one, centre to centre, as a share of the line width. Lower makes the lines overlap more so they fuse; higher saves clay. If the lines come apart, lower it.',
       Mix: 'The printer\u2019s clay flow setting (M163 mix). Higher numbers push less clay: raise it if lines come out fat, lower it if they come out thin.',
       BaseLayers: 'How many solid layers make the floor of the piece.',
       SkirtLaps: 'Laps of clay around the piece before it starts, to get the clay flowing evenly. Peel them away afterwards. 0 turns them off.',
