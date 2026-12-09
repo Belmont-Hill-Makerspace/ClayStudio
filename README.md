@@ -74,6 +74,18 @@ On a computer, drag the edge of the settings panel to make it wider or narrower,
 
 **Save design** keeps the whole design (including sculpting, painting and the cage) as a small file you can bring back with **Open design**, on any computer. The page's version is shown at the bottom of the controls, and every print file records it along with when it was saved, so a print can always be traced back to what made it.
 
+## Getting the clay right
+
+Printing clay has to be much softer than clay for hand-building: about as wet as you can go and still just about wedge it. A coil should bend easily and smear under your thumb. Our first test day (December 2026) went wrong because the clay was firm enough for hand-building; clay that was "just short of too wet to wedge" printed cleanly at 20 mm/s.
+
+- **Too stiff:** grinding or clicking from the feed motor (on and off, even at slow speeds), thin or broken lines, gaps between lines, two-line walls that don't join. Printing slower won't fix it: add water and wedge again.
+- **Too wet:** the walls bulge or slump, the piece leans, or overhangs droop as it gets taller.
+- **Loading:** one evenly wet batch, wedged with no lumps or air. Pack the barrel without air pockets and don't top up on top of old clay.
+- **Start with a fresh, full barrel** (about 400 ml). The status bar shows how much clay a piece needs. The last bit of a barrel is the stiffest (water moves forward under pressure, and the back of the load dries while you pack it), so knead it back into wet clay rather than printing with it.
+- **Slowing down on the printer's screen:** the Potter has separate move-speed and extrusion percentages. Lower the move speed and leave extrusion at 100%; lowering extrusion makes every line thinner.
+
+The same tips are in Clay Studio under **Getting the clay right**.
+
 ## What the print file does
 
 - **Priming loop:** two laps of clay around the piece get the clay flowing evenly before the base starts. Peel the loop away afterwards.

@@ -130,8 +130,8 @@ main { position: relative; display: grid; grid-template-rows: 1fr auto; min-heig
 #silhouette text { fill: var(--muted); font-size: 11px; font-family: var(--font); }
 details.exact { border: 0; padding: 0; }
 details.exact > summary { font-size: 14px; font-weight: 400; color: var(--muted); }
-ol.steps { margin: 4px 0 8px; padding-left: 20px; color: var(--muted); font-size: 14px; }
-ol.steps li { margin: 4px 0; }
+ol.steps, ul.steps { margin: 4px 0 8px; padding-left: 20px; color: var(--muted); font-size: 14px; }
+ol.steps li, ul.steps li { margin: 4px 0; }
 .metrics { display: flex; gap: 18px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
 .metrics b { font-size: 18px; color: var(--ink); }
 .metrics span { color: var(--muted); }
@@ -477,11 +477,23 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <summary>From file to finished piece</summary>
         <ol class="steps">
           <li>When the bar under the picture says <strong>Ready to print</strong>, click <strong>Save the print file</strong>. It saves a <em>.gcode</em> file: the list of moves the printer follows.</li>
-          <li>Copy the file to the printer’s SD card, load the clay barrel, and start the print from the printer’s screen.</li>
+          <li>Copy the file to the printer’s SD card, load the clay barrel (see <strong>Getting the clay right</strong> below), and start the print from the printer’s screen.</li>
           <li>Leave the piece on the plate until it firms up, then cut it free with a wire, as you would off a bat.</li>
           <li>Dry, bisque and glaze as normal. Keep glaze off the foot so the initials stay crisp.</li>
         </ol>
         <p class="note teacher-only">Teacher: if the printed lines come out too fat, raise Clay flow toward 0.90–0.95; too thin, lower it toward 0.75–0.80. Open Clay printer settings to change it.</p>
+      </details>
+
+      <details>
+        <summary>Getting the clay right</summary>
+        <p class="note">Printing clay is much softer than clay for hand-building: about as wet as you can go and still just about wedge it. A coil should bend easily and smear under your thumb. If it feels like it is ready for throwing or hand-building, it is too stiff.</p>
+        <ul class="steps">
+          <li><strong>Too stiff:</strong> grinding or clicking from the feed motor, thin or broken lines, gaps between lines, two-line walls that don’t join. Printing slower won’t fix it: add water and wedge again.</li>
+          <li><strong>Too wet:</strong> the walls bulge or slump, the piece leans, or overhangs droop as it gets taller.</li>
+          <li><strong>Loading:</strong> one evenly wet batch, wedged with no lumps or air. Pack the barrel without air pockets and don’t top up on top of old clay.</li>
+          <li><strong>Start with a fresh, full barrel</strong> (about 400 ml). The status bar shows how much clay a piece needs. The last bit of a barrel is the stiffest, so knead it back into wet clay rather than printing with it.</li>
+          <li><strong>Slowing down on the printer’s screen:</strong> lower the move speed and leave extrusion at 100%. Lowering extrusion makes every line thinner.</li>
+        </ul>
       </details>
 
       <div class="advanced">
@@ -5257,7 +5269,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.12.09b';
+  var APP_VERSION = '2026.12.09c';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),
