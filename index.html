@@ -2256,7 +2256,13 @@ var ClayCore = (function () {
   // v2.6: the bottom layer leaves a groove along each letter stroke, so the letters read as grooves in the foot.
   // (2.5 cleared a whole window and drew the letters inside it, which cut the bottom layer open across most of
   // the base.) Mirrored so they read correctly when the piece is tipped forward onto its rim (front edge up).
-  var GROOVE = 0.5;                                  // groove half-width, as a share of the line width
+  // Dec 2026 (Matt's preview, 11 Dec: thin, broken, ragged letters). Each letter is now a clean groove GROOVE x 2
+  // line widths wide (1.5 mm), edged by one smooth line traced around it (and around the holes inside letters like D),
+  // like piping round a cutout. The rings stop half a line past that edge line, so no ring ends at the groove.
+  // (Before, the path was only left out within 1.5 mm of a stroke, so the 3 mm line next to it nearly covered the
+  // groove, and ring ends stuck into it.) Strokes inside a letter sit at least two edge lines plus a ring spacing apart;
+  // neighbouring letters' edge lines may run side by side.
+  var GROOVE = 0.25, KEEP = 2 / 3;                   // groove half-width, and the shortest bit of line kept, as shares of the line width
   function layout_initials(loop, text, LineW) {
     text = clean_initials(text);
     if (!text) return null;
@@ -2264,24 +2270,103 @@ var ClayCore = (function () {
     for (var i = 0; i < loop.length; i++) rmin = Math.min(rmin, hyp(loop[i][0] - c[0], loop[i][1] - c[1]));
     var gap = 2.5;                                   // clear groove around the letters
     var Ru = rmin - LineW * 1.5;                     // keep the outer wall and one ring whole
-    var n = text.length, wu = n * 4 + (n - 1) * 1.8, hu = 6;
-    var sMin = Math.max((LineW + 2) / 3, 2.0);       // 2 mm gaps between parallel strokes; letters 12 mm+
+    var edge = LineW * (GROOVE + 0.5), cut = edge + LineW * 0.5;   // edge line's centre; rings stop at cut (half a line past it, so no gap shows)
+    var room = 2 * edge + LineW * BASE_RING_SPACING; // two edge lines side by side between close strokes
+    var n = text.length, hu = 6, wu = 0, adv = 0;
+    var sMin = Math.max(room / 3, 2.0);              // parallel strokes are 3 font units apart
     var s = 25 / 6, hx, hy;
     for (; s >= sMin - 1e-9; s -= 0.05) {
+      adv = 4 + Math.max(1.8, (2 * edge + LineW * 0.5) / s);   // letter advance in font units
+      wu = n * 4 + (n - 1) * (adv - 4);
       hx = wu * s / 2 + LineW / 2 + gap; hy = hu * s / 2 + LineW / 2 + gap;
       if (hyp(hx, hy) <= Ru) break;
     }
-    if (s < sMin - 1e-9) return { error: 'The initials "' + text + '" don\u2019t fit on this base. Use fewer letters or a wider base.' };
+    if (s < sMin - 1e-9) return { error: 'The initials "' + text + '" don’t fit on this base. Use fewer letters or a wider base.' };
     var strokes = [], x0 = -wu / 2;
     for (var k = 0; k < n; k++) {
       FONT[text[k]].forEach(function (pl) {
-        strokes.push(pl.map(function (p) { return [c[0] + (x0 + k * 5.8 + p[0]) * s, c[1] - (p[1] - 3) * s]; }));
+        strokes.push(pl.map(function (p) { return [c[0] + (x0 + k * adv + p[0]) * s, c[1] - (p[1] - 3) * s]; }));
       });
     }
-    return { text: text, strokes: strokes, c: c, hx: hx, hy: hy, height: 6 * s, groove: LineW * GROOVE };
+    return { text: text, strokes: strokes, c: c, hx: hx, hy: hy, height: 6 * s, groove: cut, edge: edge, stub: LineW * KEEP, LineW: LineW };
   }
 
-  // Leave out the layer-0 path wherever it passes within the groove width of a letter stroke.
+  function seg_dist(x, y, p0, p1) {
+    var dx = p1[0] - p0[0], dy = p1[1] - p0[1], l2 = dx * dx + dy * dy;
+    var f = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - p0[0]) * dx + (y - p0[1]) * dy) / l2));
+    return hyp(p0[0] + f * dx - x, p0[1] + f * dy - y);
+  }
+  function stroke_dist(strokes, x, y) {
+    var best = 1e99;
+    for (var a = 0; a < strokes.length; a++) {
+      var pl = strokes[a];
+      for (var j = 1; j < pl.length; j++) { var d = seg_dist(x, y, pl[j - 1], pl[j]); if (d < best) best = d; }
+    }
+    return best;
+  }
+  // The edge lines: every place exactly `d` from the nearest letter stroke, traced on a 0.25 mm grid (marching
+  // squares). Contour points sit on grid edges, so the pieces join up by grid-edge number, not by comparing floats.
+  var OUTLINE_STEP = 0.25;
+  function initials_outline(strokes, d, LineW) {
+    var h = OUTLINE_STEP, xa = 1e99, xb = -1e99, ya = 1e99, yb = -1e99, i, j;
+    strokes.forEach(function (pl) { pl.forEach(function (p) { xa = Math.min(xa, p[0]); xb = Math.max(xb, p[0]); ya = Math.min(ya, p[1]); yb = Math.max(yb, p[1]); }); });
+    var pad = d + 4 * h, x0 = xa - pad, y0 = ya - pad;
+    var nx = Math.ceil((xb + pad - x0) / h) + 1, ny = Math.ceil((yb + pad - y0) / h) + 1, f = [];
+    for (j = 0; j < ny; j++) for (i = 0; i < nx; i++) f.push(stroke_dist(strokes, x0 + i * h, y0 + j * h) - d);
+    var pts = {};
+    var ept = function (id) {                        // where the contour crosses grid edge `id`
+      if (pts[id]) return pts[id];
+      var k = Math.floor(id / 2), ii = k % nx, jj = Math.floor(k / nx), a = f[k], b, x, y;
+      if (id % 2 === 0) { b = f[k + 1]; x = x0 + (ii + a / (a - b)) * h; y = y0 + jj * h; }
+      else { b = f[k + nx]; x = x0 + ii * h; y = y0 + (jj + a / (a - b)) * h; }
+      pts[id] = [x, y]; return pts[id];
+    };
+    var segs = [], adj = {};
+    var add = function (e1, e2) {
+      segs.push([e1, e2]);
+      (adj[e1] = adj[e1] || []).push(segs.length - 1); (adj[e2] = adj[e2] || []).push(segs.length - 1);
+    };
+    for (j = 0; j + 1 < ny; j++) for (i = 0; i + 1 < nx; i++) {
+      var k0 = j * nx + i, v0 = f[k0], v1 = f[k0 + 1], v2 = f[k0 + nx + 1], v3 = f[k0 + nx];
+      var in0 = v0 < 0, in1 = v1 < 0, in2 = v2 < 0, in3 = v3 < 0;
+      var eB = 2 * k0, eR = 2 * (k0 + 1) + 1, eT = 2 * (k0 + nx), eL = 2 * k0 + 1, cr = [];
+      if (in0 !== in1) cr.push(eB);
+      if (in1 !== in2) cr.push(eR);
+      if (in3 !== in2) cr.push(eT);
+      if (in0 !== in3) cr.push(eL);
+      if (cr.length === 2) add(cr[0], cr[1]);
+      else if (cr.length === 4) {                    // saddle: decide by the cell centre
+        if (((v0 + v1 + v2 + v3) / 4 < 0) === in0) { add(eB, eR); add(eT, eL); }
+        else { add(eL, eB); add(eR, eT); }
+      }
+    }
+    var used = segs.map(function () { return false; }), loops = [];
+    for (var sidx = 0; sidx < segs.length; sidx++) {
+      if (used[sidx]) continue;
+      used[sidx] = true;
+      var start = segs[sidx][0], cur = segs[sidx][1], raw = [ept(start)], ok = true;
+      while (cur !== start) {
+        raw.push(ept(cur));
+        var nxt = -1, cand = adj[cur];
+        for (var q = 0; q < cand.length; q++) if (!used[cand[q]]) { nxt = cand[q]; break; }
+        if (nxt < 0) { ok = false; break; }
+        used[nxt] = true;
+        cur = segs[nxt][0] === cur ? segs[nxt][1] : segs[nxt][0];
+      }
+      if (!ok) continue;
+      var lp = [raw[0]];                             // thin out to points about 0.5 mm apart
+      for (q = 1; q < raw.length; q++) {
+        var lq = lp[lp.length - 1];
+        if (hyp(raw[q][0] - lq[0], raw[q][1] - lq[1]) >= 0.5) lp.push(raw[q]);
+      }
+      if (lp.length > 2 && hyp(lp[lp.length - 1][0] - lp[0][0], lp[lp.length - 1][1] - lp[0][1]) < 0.25) lp.pop();
+      if (lp.length >= 4 && perimeter(lp) >= 4 * LineW) loops.push(lp);   // a hole too small for a line stays groove
+    }
+    return loops;
+  }
+
+  // Layer 0 with initials: the rings skip everything within `groove` of a letter stroke (bits shorter than `stub`
+  // are dropped too, as they would print as blobs), then the edge lines are printed round each letter.
   function cut_initials(moves, lay) {
     var start = -1, end = moves.length, i;
     for (i = 0; i < moves.length; i++) {
@@ -2289,19 +2374,7 @@ var ClayCore = (function () {
       else if (moves[i][0] === 'layer' && moves[i][1] === 1) { end = i; break; }
     }
     if (start < 0) return moves;
-    var r2 = lay.groove * lay.groove;
-    var inside = function (x, y) {
-      for (var a = 0; a < lay.strokes.length; a++) {
-        var pl = lay.strokes[a];
-        for (var j = 1; j < pl.length; j++) {
-          var p0 = pl[j - 1], p1 = pl[j], dx = p1[0] - p0[0], dy = p1[1] - p0[1], l2 = dx * dx + dy * dy;
-          var f = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - p0[0]) * dx + (y - p0[1]) * dy) / l2));
-          var ex = p0[0] + f * dx - x, ey = p0[1] + f * dy - y;
-          if (ex * ex + ey * ey <= r2) return true;
-        }
-      }
-      return false;
-    };
+    var inside = function (x, y) { return stroke_dist(lay.strokes, x, y) <= lay.groove; };
     var out = moves.slice(0, start + 1), cx = null, cy = null, z = 0;
     for (i = start + 1; i < end; i++) {
       var m = moves[i];
@@ -2316,6 +2389,18 @@ var ClayCore = (function () {
       runs.forEach(function (rn) { out.push([rn[2] ? 'travel' : 'print', cx + (x - cx) * rn[1], cy + (y - cy) * rn[1], m[3]]); });
       cx = x; cy = y;
     }
+    for (var a = start + 1; a < out.length;) {       // a bit of line shorter than `stub` would print as a blob: skip it
+      if (out[a][0] !== 'print') { a++; continue; }
+      var b = a, Ls = 0;
+      while (b < out.length && out[b][0] === 'print') { Ls += hyp(out[b][1] - out[b - 1][1], out[b][2] - out[b - 1][2]); b++; }
+      if (Ls < lay.stub) for (var q2 = a; q2 < b; q2++) out[q2] = ['travel', out[q2][1], out[q2][2], out[q2][3]];
+      a = b;
+    }
+    initials_outline(lay.strokes, lay.edge, lay.LineW).forEach(function (lp) {
+      out.push(['travel', lp[0][0], lp[0][1], z]);
+      for (var k = 1; k < lp.length; k++) out.push(['print', lp[k][0], lp[k][1], z]);
+      out.push(['print', lp[0][0], lp[0][1], z]);
+    });
     return out.concat(moves.slice(end));
   }
 
@@ -5269,7 +5354,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.12.09c';
+  var APP_VERSION = '2026.12.11';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),

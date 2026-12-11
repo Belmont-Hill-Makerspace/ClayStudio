@@ -49,7 +49,7 @@ Every shape has built-in limits that keep designs printable. If a change would m
 1. Open the link above in Safari, Chrome or Edge.
 2. Choose a starting shape at the top.
 3. Adjust the size, side shape, freeform shaping, surface pattern, bead texture and rim. The 3D view updates as you go. Use **Undo** or **Start over** if you need to. Your design is saved in the browser as you work, so if the page reloads you can pick up where you left off. On a shared computer, press **Start fresh** to clear the last person's design.
-4. Optionally, add up to 3 initials for the bottom. They're pressed into the foot as grooves, with one extra solid layer added above them so the base stays strong.
+4. Optionally, add up to 3 initials for the bottom. They're pressed into the foot as grooves, each edged by one smooth line traced round the letter so the grooves come out crisp, with one extra solid layer added above them so the base stays strong.
 5. Use **Watch it print** to see the nozzle build the piece layer by layer.
 6. When the bar under the picture says **Ready to print**, click **Save the print file**. Files are named after the shape, pattern, initials, the date and time, and the print time (for example `espresso_cup_coral_AZ_1112-1432_12min.gcode`). Or type your own name in the **File name** box; the print time is added to it too (`Ava_cup_12min.gcode`).
 7. Copy the `.gcode` file to the printer's SD card, load the clay barrel, and start the print from the printer.

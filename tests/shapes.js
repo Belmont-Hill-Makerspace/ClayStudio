@@ -101,7 +101,8 @@ function baseMap(mv, layer, ePerMm, w = 3.0, H = 1.0, g = 0.25) {
         const p = jj * W + ii; if (gap[p] && !seen[p]) { seen[p] = 1; s2.push(p); } } }
     total += cnt; largest = Math.max(largest, cnt);
   }
-  return { thick, over25: over25 * g * g, gaps: total * g * g, largest: largest * g * g };
+  const at = (x, y) => { const i = Math.floor((x - x0) / g), j = Math.floor((y - y0) / g); return i < 0 || j < 0 || i >= W || j >= Hh ? 0 : T[j * W + i]; };
+  return { thick, over25: over25 * g * g, gaps: total * g * g, largest: largest * g * g, at };
 }
 const ePerMm = 1.2473;          // E per mm of path at 1 mm layers and a 3 mm line (the engine's own figure)
 function sliced(key, extra, opts) {
@@ -206,8 +207,19 @@ function sliced(key, extra, opts) {
   const solid = res => +((/\((\d+) solid/.exec(String(res.info)) || [0, 0])[1]);     // "Layers: N (k solid concentric base)"
   const nb = solid(r) - solid(plain.r);
   const b1 = baseMap(mv, 0, ePerMm), b2 = baseMap(mv, 1, ePerMm);
-  check('initials are grooves with a solid layer above', nb === 1 && b1.gaps < 400 && b2.largest <= 15,
-    'extra layers ' + nb + ', grooves ' + b1.gaps.toFixed(0) + ' mm2 in layer 1 (2.5 cut a ~650 mm2 window), layer 2 largest gap ' + b2.largest.toFixed(0) + ' mm2');
+  // Dec 2026: the groove must be open all along every letter stroke (before, the next line covered most of it), with
+  // an edge line around each letter, and no heaps where the edge lines meet the rings
+  let n = 0, open = 0;
+  for (const pl of r.initials.strokes) for (let j = 1; j < pl.length; j++) {
+    const L = Math.hypot(pl[j][0] - pl[j - 1][0], pl[j][1] - pl[j - 1][1]), k = Math.max(1, Math.round(L / 0.5));
+    const ux = (pl[j][0] - pl[j - 1][0]) / (L || 1), uy = (pl[j][1] - pl[j - 1][1]) / (L || 1);   // open 0.6 mm either side too
+    for (let q = 0; q <= k; q++) {
+      const px = pl[j - 1][0] + (pl[j][0] - pl[j - 1][0]) * q / k, py = pl[j - 1][1] + (pl[j][1] - pl[j - 1][1]) * q / k;
+      n++; if ([-0.6, 0, 0.6].every(o => b1.at(px - uy * o, py + ux * o) < 0.5)) open++;
+    }
+  }
+  check('initials are open grooves, not a window, with a solid layer above', nb === 1 && open / n >= 0.97 && b1.gaps < 520 && b1.thick < 2.5 && b2.largest <= 15,
+    'extra layers ' + nb + ', groove open 1.2 mm wide along ' + (100 * open / n).toFixed(0) + '% of the strokes, cut ' + b1.gaps.toFixed(0) + ' mm2 in layer 1 (2.5 cut a ~650 mm2 window), thickest ' + b1.thick.toFixed(1) + ' mm, layer 2 largest gap ' + b2.largest.toFixed(0) + ' mm2');
 }
 
 // 9. tilted (non-planar) layers are never thicker than the layer setting
