@@ -70,6 +70,7 @@ function moves(gcode) {          // print and travel moves with layer, section, 
   return out;
 }
 // Clay thickness map of one base layer: each move's clay spread over the 3 mm line width (0.25 mm grid).
+// (gap limit: 70 mm2 in all on a cup-sized base, 0.75% of the base on a big plate - pinholes of about 1 mm2 close as the clay spreads)
 function baseMap(mv, layer, ePerMm, w = 3.0, H = 1.0, g = 0.25) {
   const S = [];
   for (const m of mv) {
@@ -91,8 +92,8 @@ function baseMap(mv, layer, ePerMm, w = 3.0, H = 1.0, g = 0.25) {
   while (st.length) { const c = st.pop(), i = c % W, j = (c - i) / W;
     for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= W || jj >= Hh) continue;
       const q = jj * W + ii; if (!out[q] && T[q] <= 0.3) { out[q] = 1; st.push(q); } } }
-  const gap = new Uint8Array(W * Hh); let thick = 0, over25 = 0;
-  for (let q = 0; q < W * Hh; q++) if (!out[q]) { if (T[q] < 0.5) gap[q] = 1; if (T[q] > 0.3) { thick = Math.max(thick, T[q]); if (T[q] > 2.5) over25++; } }
+  const gap = new Uint8Array(W * Hh); let thick = 0, over25 = 0, inside = 0;
+  for (let q = 0; q < W * Hh; q++) if (!out[q]) { inside++; if (T[q] < 0.5) gap[q] = 1; if (T[q] > 0.3) { thick = Math.max(thick, T[q]); if (T[q] > 2.5) over25++; } }
   const seen = new Uint8Array(W * Hh); let total = 0, largest = 0;
   for (let q = 0; q < W * Hh; q++) if (gap[q] && !seen[q]) {
     let cnt = 0; const s2 = [q]; seen[q] = 1;
@@ -102,7 +103,7 @@ function baseMap(mv, layer, ePerMm, w = 3.0, H = 1.0, g = 0.25) {
     total += cnt; largest = Math.max(largest, cnt);
   }
   const at = (x, y) => { const i = Math.floor((x - x0) / g), j = Math.floor((y - y0) / g); return i < 0 || j < 0 || i >= W || j >= Hh ? 0 : T[j * W + i]; };
-  return { thick, over25: over25 * g * g, gaps: total * g * g, largest: largest * g * g, at };
+  return { thick, over25: over25 * g * g, area: inside * g * g, gaps: total * g * g, largest: largest * g * g, at };
 }
 const ePerMm = 1.2473;          // E per mm of path at 1 mm layers and a 3 mm line (the engine's own figure)
 function sliced(key, extra, opts) {
@@ -120,7 +121,7 @@ function sliced(key, extra, opts) {
       const b = baseMap(mv, L, ePerMm);
       if (b.largest > worst.gap) worst = Object.assign(worst, { gap: b.largest, where: key + ' layer ' + (L + 1) });
       worst.total = Math.max(worst.total, b.gaps); worst.over = Math.max(worst.over, b.over25);
-      if (b.largest > 15 || b.gaps > 70 || b.over25 > 10) bad.push(key + ' layer ' + (L + 1));
+      if (b.largest > 15 || b.gaps > Math.max(70, 0.0075 * b.area) || b.over25 > 10) bad.push(key + ' layer ' + (L + 1));
     }
   }
   check('every base is solid, without gaps or heaps', bad.length === 0,
@@ -138,7 +139,7 @@ function sliced(key, extra, opts) {
       const b = baseMap(mv, L, ePerMm);
       if (b.largest > worst.gap) worst = Object.assign(worst, { gap: b.largest, where: key + ' layer ' + (L + 1) });
       worst.total = Math.max(worst.total, b.gaps); worst.over = Math.max(worst.over, b.over25);
-      if (b.largest > 15 || b.gaps > 70 || b.over25 > 10) bad.push(key + ' layer ' + (L + 1));
+      if (b.largest > 15 || b.gaps > Math.max(70, 0.0075 * b.area) || b.over25 > 10) bad.push(key + ' layer ' + (L + 1));
     }
     if (String(r.info).indexOf('woven base') >= 0) straight++;
   }
@@ -151,7 +152,8 @@ function sliced(key, extra, opts) {
 {
   const bad = [], ratios = [];
   const longT = g => moves(g).filter(m => m.g0 && m.layer >= 1 && Math.hypot(m.x - m.x0, m.y - m.y0) > 20).length;
-  const pathLen = r => +((/Clay path: ([\d.]+) m/.exec(String(r.info)) || [0, 0])[1]);
+  // wall path only (layer 3 up): on a low dish the base is most of the clay path and that stays one line
+  const pathLen = r => moves(r.gcode).filter(m => !m.g0 && m.de > 0 && m.layer >= 3).reduce((a, m) => a + Math.hypot(m.x - m.x0, m.y - m.y0), 0);
   for (const key of Object.keys(S.PRESETS)) {
     const sh = shp(key, {}), go = two => C.generate(sh.clay_slicer(K), 0, sh.H * K, C.settings(Object.assign({}, lib.settings(C), { TwoLines: two })), { top: sh.clay_top(K) });
     const a = go(false), b = go(true), ratio = pathLen(b) / pathLen(a);
@@ -226,10 +228,51 @@ function sliced(key, extra, opts) {
     for (let i = 0; i < g.length; i++) {
       const l = g[i]; if (l.startsWith(';LAYER:')) { lay = +l.slice(7); continue; }
       if (lay < 0 || lay > 3 || !/^G0 /.test(l) || !/X/.test(l) || /Z/.test(l)) continue;
+      const m0 = /X(-?[\d.]+) Y(-?[\d.]+)/.exec(g[i - 1]), m1 = /X(-?[\d.]+) Y(-?[\d.]+)/.exec(l);
+      if (m0 && m1 && Math.hypot(m1[1] - m0[1], m1[2] - m0[2]) <= 1.0 + 1e-6) continue;   // under LIFT_MIN: a hop, not a slide
       if (/^G1 F\d+ Z/.test(g[i - 1])) lifted++; else { slid++; where = where || key + (w ? ' woven' : '') + ' layer ' + lay; }
     }
   }
   check('no travel slides through the base at layer height', slid === 0, lifted + ' base travels lift first, ' + slid + ' slide' + (where ? ' (first: ' + where + ')' : ''));
+}
+
+// 7g. wavy layers (Dec 2026, the isocurve technique): the layers really tilt and pass through the guide rings, stay
+//     between 0.4 mm and the layer height, never cross (each point above the one under it), and a piece with no rise
+//     and no bulge prints exactly as before
+{
+  const bad = []; let got = '';
+  const sh = shp('WAVY', {}), r = C.generate(sh.clay_slicer(K), 0, sh.H * K, lib.settings(C), { top: sh.clay_top(K) });
+  const m = /WAVY LAYERS: 2 guide rings, (\d+) wall layers, ([\d.]+)-([\d.]+) mm thick.*layers tilt up to (\d+) deg/.exec(String(r.info));
+  if (!r.ok || !m) bad.push('WAVY did not print with 2 guide rings');
+  else {
+    if (+m[2] < 0.4 || +m[3] > 1.0 + 1e-9) bad.push('layer thickness ' + m[2] + '-' + m[3]);
+    if (+m[4] > 38) bad.push('tilt ' + m[4]);
+    // per layer: the z range (tilted layers rise and fall) and, column by column, each layer above the last
+    const mv = moves(r.gcode).filter(x => !x.g0 && x.de > 0 && x.layer >= 4), byL = {};
+    mv.forEach(x => (byL[x.layer] = byL[x.layer] || []).push(x));
+    const Ls = Object.keys(byL).map(Number).sort((a, b) => a - b);
+    // the most tilted layer (at a ring; halfway between two rings that wave opposite ways the layers come out level)
+    let zr = [0, 0]; for (const L of Ls) { const q = byL[L].reduce((a, x) => [Math.min(a[0], x.z), Math.max(a[1], x.z)], [1e9, -1e9]); if (q[1] - q[0] > zr[1] - zr[0]) zr = q; }
+    let cross = 0;
+    for (let i = 1; i < Ls.length; i++) {
+      const A = byL[Ls[i - 1]], B = byL[Ls[i]];
+      for (let q = 0; q < B.length; q += 7) {
+        let best = null, bd = 1e9;
+        for (const a of A) { const d = (a.x - B[q].x) ** 2 + (a.y - B[q].y) ** 2; if (d < bd) { bd = d; best = a; } }
+        if (best && B[q].z < best.z - 1e-6) cross++;
+      }
+    }
+    got = m[1] + ' wall layers ' + m[2] + '-' + m[3] + ' mm, tilt ' + m[4] + ' deg, most tilted layer rises and falls ' + (zr[1] - zr[0]).toFixed(1) + ' mm, ' + cross + ' points below the layer under them';
+    if (zr[1] - zr[0] < 8) bad.push('layers nearly flat');      // rings rise and fall 5 mm fired: about 11 mm printed
+    if (cross) bad.push('layers cross');
+  }
+  const plain = C.generate(shp('TUMBLER', {}).clay_slicer(K), 0, shp('TUMBLER', {}).H * K, lib.settings(C), { top: shp('TUMBLER', {}).clay_top(K) });
+  const zero = shp('TUMBLER', { wl_on: true, wl_rise: 0, wl_bulge: 0 }), rz = C.generate(zero.clay_slicer(K), 0, zero.H * K, lib.settings(C), { top: zero.clay_top(K) });
+  if (plain.gcode.join('\n') !== rz.gcode.join('\n')) bad.push('wavy layers with no rise changed the print');
+  const cg = shp('ESPRESSO', { cage: { rings: 4, points: 6, scale: Array(24).fill(1), lift: Array(6).fill(0), rlift: [0, 0, 0, 0, 0, 0, 3, 0, -3, 0, 3, 0, 0, -3, 0, 3, 0, -3, 0, 0, 0, 0, 0, 0] } });
+  const rc = C.generate(cg.clay_slicer(K), 0, cg.H * K, lib.settings(C), { top: cg.clay_top(K) });
+  if (!/WAVY LAYERS: 2 guide rings/.test(String(rc.info))) bad.push('lifted cage dots did not make guide rings');
+  check('wavy layers tilt, stay 0.4-1 mm, never cross', bad.length === 0, got + (bad.length ? '; failing: ' + bad.join(', ') : ''));
 }
 
 // 8. initials: grooves, not a window, and one more solid layer above them

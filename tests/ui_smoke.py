@@ -2,12 +2,20 @@
     python3 tests/ui_smoke.py index.html
 Loads the page, visits every starting shape in student and teacher mode, runs a sculpt stroke, turns the cage on,
 checks the 3D view does not resize after a stroke (the cause of the old "flash"), that a too-steep rim is refused
-even in advanced settings, that a student's wave slider stops short of that, and that a reload brings the design back.
+even in advanced settings, that a student's wave slider stops short of that, that a reload brings the design back,
+that a picture on the wall uploads, prints and reopens from its print file,
+and that wavy layers print with the student rise limit applied.
 Fails on any page error.
 """
 import sys, os
 from playwright.sync_api import sync_playwright
 import re
+
+
+def pick(pg, key):
+    # the starting shapes sit in menus (Dec 2026): open the shape's menu, then click it
+    pg.evaluate("k => { var b = document.querySelector('[data-preset=' + k + ']'); var d = b && b.closest('details'); if (d) d.open = true; }", key)
+    pg.click('[data-preset=%s]' % key)
 page = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else 'index.html')
 url = 'file://' + page
 code = re.search(r"TEACHER_CODE\s*=\s*'([^']*)'", open(page, encoding='utf-8').read()).group(1)   # read from the page, not written here
@@ -22,11 +30,11 @@ with sync_playwright() as p:
     for mode in ('student', 'teacher'):
         if mode == 'teacher': pg.click('#advToggle'); pg.wait_for_timeout(600)
         for k in presets:
-            pg.click('[data-preset=%s]' % k); pg.wait_for_timeout(1300)
+            pick(pg, k); pg.wait_for_timeout(1300)
             head = pg.inner_text('#status').split('\n')[0]
             if 'Ready' not in head: fails.append('%s %s: %s' % (mode, k, head))
     pg.click('#advToggle'); pg.wait_for_timeout(400)     # back to student mode
-    pg.click('[data-preset=TUMBLER]'); pg.wait_for_timeout(800)
+    pick(pg, 'TUMBLER'); pg.wait_for_timeout(800)
     pg.click('summary:has-text("Freeform shaping")'); pg.click('#sculptBtn'); pg.wait_for_timeout(800)
     pg.evaluate("""() => { window._rs = -1; const v = document.getElementById('view'); new ResizeObserver(() => window._rs++).observe(v); }""")
     box = pg.locator('#view canvas:not(#gvChart)').bounding_box(); cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] * 0.45
@@ -43,7 +51,7 @@ with sync_playwright() as p:
         pg.evaluate("([k, v]) => { const e = document.getElementById('in_' + k); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); e.dispatchEvent(new Event('change', { bubbles: true })); }", [k, v])
         pg.wait_for_timeout(1300)
     # students: the dip slider stops short of a refused rim on a narrow tulip
-    pg.click('[data-preset=TULIP]'); pg.wait_for_timeout(900)
+    pick(pg, 'TULIP'); pg.wait_for_timeout(900)
     setn('width', 70); setn('wave_n', 6); setn('wave_d', 20); pg.wait_for_timeout(1200)
     if int(float(pg.input_value('#in_wave_d'))) >= 20: fails.append('student wave dip was not capped on a narrow tulip')
     if 'Ready' not in pg.inner_text('#status').split('\n')[0]: fails.append('capped student tulip is not ready: ' + pg.inner_text('#status')[:80])
@@ -52,15 +60,15 @@ with sync_playwright() as p:
     if pg.evaluate("() => document.querySelector('.chip[aria-pressed=true]').dataset.preset") != 'TULIP' or int(float(pg.input_value('#in_width'))) != 70:
         fails.append('reload did not bring the design back')
     # students: hanger tabs stop at the 45 degree student limit, and the piece stays printable
-    pg.click('[data-preset=ORNAMENT]'); pg.wait_for_timeout(900)
+    pick(pg, 'ORNAMENT'); pg.wait_for_timeout(900)
     pg.evaluate("() => document.querySelector('#rim button[data-v=TABS]').click()"); pg.wait_for_timeout(1500)
     setn('tab_h', 10); pg.wait_for_timeout(1500)
     if int(float(pg.input_value('#in_tab_h'))) > 4: fails.append('student hanger tabs were not capped (got %s mm)' % pg.input_value('#in_tab_h'))
     if 'Ready' not in pg.inner_text('#status').split('\n')[0]: fails.append('capped student ornament is not ready: ' + pg.inner_text('#status')[:80])
-    pg.click('[data-preset=TULIP]'); pg.wait_for_timeout(900)
+    pick(pg, 'TULIP'); pg.wait_for_timeout(900)
     # pattern depth up the piece: hidden until ticked, starts at the current depth, students get the depth range;
     # an extra pattern layer gets the same option
-    pg.click('[data-preset=ESPRESSO]'); pg.wait_for_timeout(1200)
+    pick(pg, 'ESPRESSO'); pg.wait_for_timeout(1200)
     pg.evaluate("() => { const c=document.getElementById('depthVary'); c.checked=true; c.dispatchEvent(new Event('change')); }"); pg.wait_for_timeout(1200)
     top = pg.evaluate("() => { const r=document.querySelector('[data-num=depth_top] input[type=range]'), d=document.querySelector('[data-num=depth] input[type=range]'); return [r.offsetParent!==null, r.value===d.value, r.min===d.min && r.max===d.max]; }")
     if top != [True, True, True]: fails.append('depth at the top: shown/starts/range = %s' % top)
@@ -70,13 +78,13 @@ with sync_playwright() as p:
     if pg.evaluate("() => [...document.querySelectorAll('#effects .effect input[type=range]')].filter(r => /Depth at the top/.test(r.getAttribute('aria-label')||'')).length") != 1:
         fails.append('extra pattern layer has no depth-at-the-top slider')
     pg.evaluate("() => document.querySelector('#effects .effect .icon-btn').click()"); pg.wait_for_timeout(800)
-    pg.click('[data-preset=TULIP]'); pg.wait_for_timeout(900)
+    pick(pg, 'TULIP'); pg.wait_for_timeout(900)
     # starting shapes are templates: a student can turn a tumbler into a pitcher (spout outline, sloped rim) and print it
-    pg.click('[data-preset=TUMBLER]'); pg.wait_for_timeout(1200)
+    pick(pg, 'TUMBLER'); pg.wait_for_timeout(1200)
     pg.evaluate("() => { document.querySelector('#outline [data-v=TEARDROP]').click(); document.querySelector('#rim [data-v=SLOPED]').click(); }"); pg.wait_for_timeout(2500)
     if not pg.inner_text('#status').startswith('Ready to print'): fails.append('student tumbler with a spout and sloped rim is not ready to print')
     # check a print file: a downloaded file opens in the nozzle-path view with its header and push rate; Back closes it
-    pg.click('[data-preset=ESPRESSO]'); pg.wait_for_timeout(1500)
+    pick(pg, 'ESPRESSO'); pg.wait_for_timeout(1500)
     with pg.expect_download() as d: pg.evaluate("() => document.getElementById('dlG').click()")
     with pg.expect_file_chooser() as fc: pg.evaluate("() => document.getElementById('openGcode').click()")
     fc.value.set_files(d.value.path()); pg.wait_for_timeout(1500)
@@ -84,20 +92,20 @@ with sync_playwright() as p:
     if 'Push rate' not in st or 'Clay Studio' not in pg.inner_text('#gvHeader'): fails.append('check a print file did not show the file')
     pg.click('#gvBack'); pg.wait_for_timeout(600)
     if not pg.evaluate("() => document.getElementById('gview').hidden"): fails.append('Back to my design did not close the file')
-    pg.click('[data-preset=TULIP]'); pg.wait_for_timeout(900)
+    pick(pg, 'TULIP'); pg.wait_for_timeout(900)
     # file names, the version stamp, and saving / opening a design
     with pg.expect_download() as d: pg.evaluate("() => document.getElementById('dlG').click()")
     name = d.value.suggested_filename; head = open(d.value.path(), encoding='utf-8').read(3000)
     if not re.match(r'^[a-z_]+(_[A-Z]{1,3})?_\d{4}-\d{4}_\d+min\.gcode$', name): fails.append('unexpected print file name: ' + name)
     if '; made with: Clay Studio ' not in head: fails.append('print file has no version line')
     with pg.expect_download() as d: pg.evaluate("() => document.getElementById('saveDesign').click()")
-    dpath = d.value.path(); pg.click('[data-preset=ESPRESSO]'); pg.wait_for_timeout(800)
+    dpath = d.value.path(); pick(pg, 'ESPRESSO'); pg.wait_for_timeout(800)
     pg.set_input_files('#openFile', str(dpath)); pg.wait_for_timeout(1500)
     if pg.evaluate("() => document.querySelector('.chip[aria-pressed=true]').dataset.preset") != 'TULIP': fails.append('Open design did not bring the design back')
-    pg.click('[data-preset=TULIP]'); pg.wait_for_timeout(900)
+    pick(pg, 'TULIP'); pg.wait_for_timeout(900)
     # teachers: print onto a slab = no base in the file, initials off, a header line for the printer
     pg.click('#advToggle'); pg.wait_for_timeout(800)
-    pg.click('[data-preset=ESPRESSO]'); pg.wait_for_timeout(1200)
+    pick(pg, 'ESPRESSO'); pg.wait_for_timeout(1200)
     pg.evaluate("() => { const c=document.getElementById('slab'); c.checked=true; c.dispatchEvent(new Event('change')); }"); pg.wait_for_timeout(1800)
     with pg.expect_download() as d: pg.evaluate("() => document.getElementById('dlG').click()")
     g = open(d.value.path(), encoding='utf-8').read(); l0 = g[g.find(';LAYER:0'):g.find(';LAYER:1')]
@@ -106,10 +114,10 @@ with sync_playwright() as p:
     if not pg.evaluate("() => document.getElementById('initials').disabled"): fails.append('initials not disabled on a slab')
     pg.evaluate("() => { const c=document.getElementById('slab'); c.checked=false; c.dispatchEvent(new Event('change')); }"); pg.wait_for_timeout(1200)
     pg.click('#advToggle'); pg.wait_for_timeout(600)
-    pg.click('[data-preset=TULIP]'); pg.wait_for_timeout(900)
+    pick(pg, 'TULIP'); pg.wait_for_timeout(900)
     # teachers: the woven base option marks the print file, and is greyed out on a slab
     pg.click('#advToggle'); pg.wait_for_timeout(800)
-    pg.click('[data-preset=ESPRESSO]'); pg.wait_for_timeout(1200)
+    pick(pg, 'ESPRESSO'); pg.wait_for_timeout(1200)
     pg.evaluate("() => { const c=document.getElementById('baseWeave'); c.checked=true; c.dispatchEvent(new Event('change')); }"); pg.wait_for_timeout(1800)
     with pg.expect_download() as d: pg.evaluate("() => document.getElementById('dlG').click()")
     g = open(d.value.path(), encoding='utf-8').read()
@@ -125,8 +133,35 @@ with sync_playwright() as p:
     pg.evaluate("() => { const c=document.getElementById('slab'); c.checked=true; c.dispatchEvent(new Event('change')); }"); pg.wait_for_timeout(600)
     if not pg.evaluate("() => document.getElementById('baseWeave').disabled"): fails.append('woven base not greyed out on a slab')
     pg.evaluate("() => { for (const id of ['slab','baseWeave']) { const c=document.getElementById(id); c.checked=false; c.dispatchEvent(new Event('change')); } }"); pg.wait_for_timeout(1200)
+    # wavy layers (Dec 2026): on a tumbler they print, say how thick the layers get, and the rise slider stops for students
+    pick(pg, 'TUMBLER'); pg.wait_for_timeout(1200)
+    pg.evaluate("() => { const c = document.getElementById('wlOn'); c.closest('details').open = true; c.click(); }"); pg.wait_for_timeout(3000)
+    if pg.is_disabled('#dlG'): fails.append('wavy layers on a tumbler are not printable: ' + pg.inner_text('#status')[:80])
+    if 'thick' not in pg.inner_text('#wlInfo'): fails.append('wavy layers info missing')
+    pg.evaluate("() => { const r = document.getElementById('in_wl_rise'); r.value = 15; r.dispatchEvent(new Event('input')); }"); pg.wait_for_timeout(3000)
+    if not pg.evaluate("() => document.body.classList.contains('teacher')") and (float(pg.input_value('#in_wl_rise')) >= 15 or pg.is_disabled('#dlG')):
+        fails.append('student rise and fall not capped, or not printable at the cap')
+    pg.evaluate("() => { const c = document.getElementById('wlOn'); c.click(); }"); pg.wait_for_timeout(1500)
+    # a picture on the wall (Dec 2026): a drawn ring uploads, prints, is kept inside the print file and comes back
+    import base64
+    png = base64.b64decode(pg.evaluate("""() => { const c = document.createElement('canvas'); c.width = 120; c.height = 90; const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, 120, 90); x.strokeStyle = '#000'; x.lineWidth = 9; x.beginPath(); x.arc(60, 45, 30, 0, 7); x.stroke();
+        return c.toDataURL('image/png').split(',')[1]; }"""))
+    pick(pg, 'TUMBLER'); pg.wait_for_timeout(1200)
+    pg.evaluate("() => { document.getElementById('pattern').closest('details').open = true; }")
+    pg.set_input_files('#imgFile', files=[{'name': 'ring.png', 'mimeType': 'image/png', 'buffer': png}]); pg.wait_for_timeout(3000)
+    if pg.evaluate("() => document.getElementById('pattern').value") != 'IMAGE': fails.append('picture upload did not switch the pattern to My picture')
+    if pg.is_disabled('#dlG'): fails.append('a picture on a tumbler is not printable: ' + pg.inner_text('#status')[:80])
+    with pg.expect_download() as d: pg.evaluate("() => document.getElementById('dlG').click()")
+    gp = d.value.path(); g1 = open(gp, encoding='utf-8').read()
+    if '; CSD ' not in g1: fails.append('the picture design is not inside the print file')
+    pick(pg, 'BOWL'); pg.wait_for_timeout(1200)
+    pg.set_input_files('#openFile', gp); pg.wait_for_timeout(3000)
+    with pg.expect_download() as d: pg.evaluate("() => document.getElementById('dlG').click()")
+    moves_only = lambda t: [l for l in t.splitlines() if not l.startswith(';')]
+    if moves_only(g1) != moves_only(open(d.value.path(), encoding='utf-8').read()): fails.append('a design with a picture did not reopen the same')
     pg.click('#advToggle'); pg.wait_for_timeout(600)
-    pg.click('[data-preset=TULIP]'); pg.wait_for_timeout(900)
+    pick(pg, 'TULIP'); pg.wait_for_timeout(900)
     # teachers: a rim steeper than 60 degrees is refused
     pg.click('#advToggle'); pg.wait_for_timeout(600)
     setn('wave_n', 8); setn('wave_d', 30); pg.wait_for_timeout(2500)

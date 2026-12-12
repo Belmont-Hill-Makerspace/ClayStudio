@@ -50,9 +50,21 @@ header { grid-column: 1 / -1; display: flex; align-items: center; gap: 20px; pad
 .brand { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
 .brand small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
 .starts { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
-.starts span { color: var(--muted); align-self: center; margin-right: 4px; }
+.starts > span { color: var(--muted); align-self: center; margin-right: 4px; }
 .chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 5px 14px; cursor: pointer; }
 .chip[aria-pressed="true"] { background: var(--glaze); color: var(--glaze-ink); border-color: var(--glaze); }
+/* Dec 2026: the starting shapes sit in four menus */
+.smenu { position: relative; }
+.smenu > summary { list-style: none; cursor: pointer; border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.smenu > summary::-webkit-details-marker { display: none; }
+.smenu > summary::after { content: '\25BE'; color: var(--muted); font-size: 11px; }
+.smenu.on > summary { background: var(--glaze); color: var(--glaze-ink); border-color: var(--glaze); }
+.smenu.on > summary::after { color: var(--glaze-ink); }
+.smenu-cur:not(:empty)::before { content: ': '; }
+.smenu-cur { font-weight: 600; }
+.smenu-list { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; min-width: 190px; display: flex; flex-direction: column; gap: 4px; padding: 6px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
+.smenu-list .chip { text-align: left; border-radius: 8px; }
 
 aside { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
 .controls { overflow-y: auto; padding: 4px 18px 18px; flex: 1; }
@@ -129,6 +141,11 @@ main { position: relative; display: grid; grid-template-rows: 1fr auto; min-heig
 #silhouette .dot:focus { outline: none; stroke: var(--ink); }
 #silhouette text { fill: var(--muted); font-size: 11px; font-family: var(--font); }
 details.exact { border: 0; padding: 0; }
+details.smenu { border: 0; padding: 0; }
+details.smenu > summary { font-size: 15px; font-weight: 400; padding: 5px 14px; gap: 0; justify-content: flex-start; }
+details.smenu > summary::after { content: '\25BE'; margin-left: 8px; }
+details.smenu[open] > summary::after { content: '\25B4'; }
+details.smenu.on > summary .smenu-name { font-weight: 600; }
 details.exact > summary { font-size: 14px; font-weight: 400; color: var(--muted); }
 ol.steps, ul.steps { margin: 4px 0 8px; padding-left: 20px; color: var(--muted); font-size: 14px; }
 ol.steps li, ul.steps li { margin: 4px 0; }
@@ -189,6 +206,28 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
 .gview td:first-child { color: var(--muted); }
 #view .gview canvas { display: block; width: 100%; height: 110px; touch-action: auto; }
 .gview .warn { color: var(--warn); font-weight: 600; }
+.controls h2.group { margin: 18px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.files-box .btnrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.files-box .btnrow button { flex: 1 1 auto; }
+.recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; margin-top: 6px; }
+.recent .ritem { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer; font: inherit; font-size: 11px; color: var(--ink); text-align: left; }
+.recent .ritem:hover { border-color: var(--glaze); }
+.recent .ritem img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 5px; background: var(--soft); }
+.recent .ritem .rname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.recent .ritem .rdate { color: var(--muted); }
+.recent .rdel { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; padding: 0; border-radius: 10px; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; font-size: 13px; line-height: 20px; }
+.gview table.plan { width: 100%; margin: 6px 0; }
+.gview table.plan th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted); padding: 2px 8px 2px 0; }
+.gview table.plan td { padding: 2px 8px 2px 0; vertical-align: top; white-space: nowrap; }
+.gview table.plan tr.barrel td { padding-top: 8px; font-weight: 600; color: var(--ink); }
+.gview table.plan td.fname { overflow-wrap: anywhere; white-space: normal; color: var(--ink); }
+.gview table.plan tr.barrel td { white-space: normal; }
+.img-row { display: flex; gap: 10px; align-items: flex-start; margin: 6px 0; }
+.img-row canvas { width: 120px; height: 90px; border-radius: 8px; background: var(--soft); flex: none; }
+.img-row p { margin: 6px 0 0; }
+.gview .gv-made { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: var(--soft); font-size: 13px; }
+.gview .gv-made p { margin: 0 0 6px; }
+.gview .gv-made .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
 .brushbar .bb-head { display: flex; align-items: center; gap: 8px; }
 .brushbar .bb-head b { flex: 1; }
 .brushbar .primary { padding: 6px 14px; }
@@ -232,17 +271,38 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
     <span class="teacher-badge" id="teacherBadge" hidden>Advanced settings on: limits are warnings only</span>
     <div class="starts" role="group" aria-label="Start from">
       <span>Start from</span>
-      <button class="chip" data-preset="ESPRESSO">Espresso cup</button>
-      <button class="chip" data-preset="CAPPUCCINO">Cappuccino cup</button>
-      <button class="chip" data-preset="TUMBLER">Tumbler</button>
-      <button class="chip" data-preset="MUG">Mug</button>
-      <button class="chip" data-preset="BOWL">Bowl</button>
-      <button class="chip" data-preset="POURING">Pouring cup</button>
-      <button class="chip" data-preset="TEALIGHT">Tealight holder</button>
-      <button class="chip" data-preset="VASE">Star vase</button>
-      <button class="chip" data-preset="TULIP">Tulip vase</button>
-      <button class="chip" data-preset="ORNAMENT">Ornament</button>
-      <button class="chip" data-preset="STACK">Stacking candle</button>
+      <details class="smenu"><summary><span class="smenu-name">Cups and mugs</span><span class="smenu-cur"></span></summary>
+        <div class="smenu-list">
+          <button class="chip" data-preset="ESPRESSO">Espresso cup</button>
+          <button class="chip" data-preset="CAPPUCCINO">Cappuccino cup</button>
+          <button class="chip" data-preset="TUMBLER">Tumbler</button>
+          <button class="chip" data-preset="MUG">Mug</button>
+          <button class="chip" data-preset="POURING">Pouring cup</button>
+        </div>
+      </details>
+      <details class="smenu"><summary><span class="smenu-name">Bowls and dishes</span><span class="smenu-cur"></span></summary>
+        <div class="smenu-list">
+          <button class="chip" data-preset="BOWL">Bowl</button>
+          <button class="chip" data-preset="PLATE">Shallow dish</button>
+          <button class="chip" data-preset="RINGDISH">Ring dish</button>
+        </div>
+      </details>
+      <details class="smenu"><summary><span class="smenu-name">Vases</span><span class="smenu-cur"></span></summary>
+        <div class="smenu-list">
+          <button class="chip" data-preset="VASE">Star vase</button>
+          <button class="chip" data-preset="TULIP">Tulip vase</button>
+          <button class="chip" data-preset="BUDVASE">Bud vase</button>
+          <button class="chip" data-preset="WAVY">Wavy-layer vase</button>
+        </div>
+      </details>
+      <details class="smenu"><summary><span class="smenu-name">Home and gifts</span><span class="smenu-cur"></span></summary>
+        <div class="smenu-list">
+          <button class="chip" data-preset="TEALIGHT">Tealight holder</button>
+          <button class="chip" data-preset="STACK">Stacking candle</button>
+          <button class="chip" data-preset="ORNAMENT">Ornament</button>
+          <button class="chip" data-preset="PENCIL">Pencil cup</button>
+        </div>
+      </details>
     </div>
   </header>
 
@@ -257,8 +317,30 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <p id="restoredMsg"></p>
         <div class="btnrow"><button type="button" class="secondary" id="startFresh">Start fresh</button><button type="button" class="secondary" id="keepGoing">Keep going</button></div>
       </div>
-      <p class="intro">Pick a starting shape at the top, then adjust it below. The picture updates as you go, and the bar under it tells you when the piece is ready to print.</p>
-      <p class="intro">To see what a setting does, hover over it or tap its <b>?</b>. Greyed-out options don’t go with this shape or pattern: hover over or tap one to find out why.</p>
+      <p class="intro">Pick a starting shape at the top, then adjust it below. The bar under the picture says when it’s ready to print. Hover over or tap any <b>?</b> or greyed-out option to find out more.</p>
+      <details class="files-box" id="filesBox">
+        <summary>My designs and print files</summary>
+        <p class="note">Every print file keeps its design inside it: open one here to change it and save a new print file.</p>
+        <div class="btnrow">
+          <button class="secondary" id="openDesign" title="Open a design file, or a print file saved from Clay Studio, to change it and save it again">Open design</button>
+          <input type="file" id="openFile" accept=".json,.gcode,.gco,.g,.txt,application/json" hidden>
+          <button class="secondary" id="saveDesign" title="Save this design as a file you can open again later, on any computer">Save design</button>
+        </div>
+        <div id="recentBox" hidden>
+          <h3 class="sub">Recent on this computer</h3>
+          <div class="recent" id="recentList"></div>
+          <p class="note">The last 12 designs saved in this browser. Click one to open it.</p>
+        </div>
+        <h3 class="sub">Print files</h3>
+        <div class="btnrow">
+          <button class="secondary" id="openGcode" title="Look through any print file (from Clay Studio, Cura or anything else) without changing your design">Check a print file</button>
+          <input type="file" id="gcodeFile" accept=".gcode,.gco,.g,.txt" hidden>
+          <button class="secondary" id="planBtn" title="Pick several print files: see how much clay they need, how many barrels, and a good order to print them in">Plan a barrel</button>
+          <input type="file" id="planFiles" accept=".gcode,.gco,.g,.txt" multiple hidden>
+        </div>
+        <p class="note">Check a print file shows what’s in it and which version made it, and updates older ones. Plan a barrel adds up the clay for several files and suggests an order.</p>
+      </details>
+      <h2 class="group">Shape</h2>
       <details open>
         <summary>Size</summary>
         <div class="seg" id="outline" role="group" aria-label="Outline">
@@ -281,7 +363,6 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <p class="note">Sizes are after firing. The printer makes the piece bigger while it’s wet, to allow for shrinkage.</p>
         <button class="reset" data-reset="size">Reset size</button>
       </details>
-
       <details open>
         <summary>Side shape</summary>
         <p class="note" id="shapeNote">Drag the dots to change how wide the wall is at each height, like drawing a potter’s profile. Dots can also move up and down.</p>
@@ -298,76 +379,6 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <p class="note">Click a dot to select it. Double-click a dot (or press Delete) to remove it. The top and bottom dots always stay.</p>
         <button class="reset" data-reset="profile">Reset side shape</button>
       </details>
-
-      <details>
-        <summary>Freeform shaping</summary>
-        <p class="note no-free">Freeform shaping is off for stacking pieces: the foot and the rim have to match the next piece exactly.</p>
-        <div class="only-free">
-          <h3 class="sub">Push and pull</h3>
-          <p class="note">Press the wall in or pull it out with a brush, like working soft clay with your thumb. The bigger the brush, the gentler the change, which suits wet clay best.</p>
-          <div class="btnrow"><button class="secondary" id="sculptBtn" data-tipkey="sculpt">Sculpt on the piece</button></div>
-          <p class="note" id="sculptInfo"></p>
-          <button class="reset" data-reset="sculpt">Clear sculpting</button>
-          <h3 class="sub">Cage</h3>
-          <p class="note">A ring of dots at several heights. Drag a dot out or in to bulge or pinch the wall there. Dots on the top ring also move up and down, to shape the rim.</p>
-          <label class="check" data-tipkey="cage"><input type="checkbox" id="cageOn"> Shape with a cage</label>
-          <div class="only-cage">
-            <div data-num="cage_rings" data-label="Rings" data-hint="heights with dots" data-min="3" data-max="6" data-step="1"></div>
-            <div data-num="cage_points" data-label="Dots on each ring" data-min="4" data-max="12" data-step="1"></div>
-            <div class="btnrow"><button class="secondary" id="cageBtn">Move the cage dots</button></div>
-            <p class="note" id="cageInfo"></p>
-            <button class="reset" data-reset="cage">Reset cage</button>
-          </div>
-          <p class="note">New and untested on the printer: try a small piece first. Bulges, dents and rim peaks still have to pass the same lean check as every other shape, and the red dots in the picture show where they don’t.</p>
-        </div>
-      </details>
-
-      <details>
-        <summary>Surface pattern</summary>
-        <div class="rowhead"><select id="pattern" aria-label="Pattern" data-tipkey="pattern">
-          <option value="NONE">Smooth</option><option value="RIBS">Vertical ribs</option><option value="SPIRAL">Spiral ribs</option>
-          <option value="BANDS">Bands</option><option value="BUBBLES">Bubbles</option><option value="DIAMONDS">Diamonds</option>
-          <option value="SCALLOPS">Scalloped flutes</option><option value="WEAVE">Weave</option><option value="CORAL">Coral</option>
-        </select><button type="button" class="tipbtn" data-tipkey="pattern" aria-label="About the surface patterns" aria-expanded="false">?</button></div>
-        <p class="note" id="patternNote"></p>
-        <div class="only-tex">
-          <div data-num="depth" data-label="Depth" data-unit="mm" data-hint="how far it stands out" data-min="0.2" data-max="3" data-step="0.1"></div>
-          <label class="check"><input type="checkbox" id="depthVary"> Change depth up the piece</label>
-          <div class="only-vary" data-num="depth_top" data-label="Depth at the top" data-unit="mm" data-hint="the depth above is at the foot" data-min="0.2" data-max="3" data-step="0.1"></div>
-          <div class="only-rep" data-num="repeats" data-label="How many around" data-min="2" data-max="60" data-step="1"></div>
-          <div class="only-pitch" data-num="pitch" data-label="Pattern height" data-unit="mm" data-min="5" data-max="200" data-step="1"></div>
-          <div class="only-seed" data-num="pattern_seed" data-label="Variant" data-hint="a different layout" data-min="1" data-max="99" data-step="1"></div>
-          <div class="seg" id="patWhere" role="group" aria-label="Where the pattern goes">
-            <button data-v="ALL">All over</button><button data-v="PAINT">Only where painted</button>
-          </div>
-          <div class="only-paint btnrow"><button class="secondary paintbtn" data-paint="base">Paint where it goes</button></div>
-        </div>
-        <div id="effects"></div>
-        <button class="add-row" id="addEffect">Add another pattern on top</button>
-        <p class="note" id="effectNote"></p>
-        <div class="only-fade">
-          <div data-num="fade_top" data-label="Smooth band at the lip" data-unit="mm" data-min="0" data-max="30" data-step="1"></div>
-          <div data-num="fade_bottom" data-label="Smooth band at the foot" data-unit="mm" data-min="0" data-max="30" data-step="1"></div>
-          <p class="note">The smooth bands apply to both the surface pattern and the bead texture.</p>
-        </div>
-        <button class="reset" data-reset="pattern">Reset pattern</button>
-      </details>
-
-      <details>
-        <summary>Bead texture</summary>
-        <p class="note">Instead of changing the shape, the printer pushes a little more or less clay as it goes, so the bead itself swells and thins. It never changes how far the wall leans.</p>
-        <div class="seg" id="bead" role="group" aria-label="Bead texture">
-          <button data-v="STEADY">Even</button><button data-v="PEARLS">Pearls</button><button data-v="KNIT">Knit</button><button data-v="DIAGONAL">Diagonal</button>
-        </div>
-        <p class="note" id="beadNote"></p>
-        <div class="only-bead">
-          <div data-num="bead_amt" data-label="Strength" data-unit="%" data-hint="how much the bead swells" data-min="5" data-max="45" data-step="1"></div>
-          <div data-num="bead_n" data-label="Swells around" data-min="4" data-max="80" data-step="1"></div>
-          <p class="note">New and untested on the printer: try a small piece first to see how strongly it shows.</p>
-        </div>
-        <button class="reset" data-reset="bead">Reset bead texture</button>
-      </details>
-
       <details>
         <summary>Rim</summary>
         <div class="seg" id="rim" role="group" aria-label="Rim">
@@ -392,7 +403,100 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         </div>
         <button class="reset" data-reset="rim">Reset rim</button>
       </details>
-
+      <details>
+        <summary>Freeform shaping</summary>
+        <p class="note no-free">Freeform shaping is off for stacking pieces: the foot and the rim have to match the next piece exactly.</p>
+        <div class="only-free">
+          <h3 class="sub">Push and pull</h3>
+          <p class="note">Press the wall in or pull it out with a brush, like working soft clay with your thumb. The bigger the brush, the gentler the change, which suits wet clay best.</p>
+          <div class="btnrow"><button class="secondary" id="sculptBtn" data-tipkey="sculpt">Sculpt on the piece</button></div>
+          <p class="note" id="sculptInfo"></p>
+          <button class="reset" data-reset="sculpt">Clear sculpting</button>
+          <h3 class="sub">Cage</h3>
+          <p class="note">A ring of dots at several heights. Drag a dot out or in to bulge or pinch the wall there. Dots on the top ring also move up and down, to shape the rim.</p>
+          <label class="check" data-tipkey="cage"><input type="checkbox" id="cageOn"> Shape with a cage</label>
+          <div class="only-cage">
+            <div data-num="cage_rings" data-label="Rings" data-hint="heights with dots" data-min="3" data-max="6" data-step="1"></div>
+            <div data-num="cage_points" data-label="Dots on each ring" data-min="4" data-max="12" data-step="1"></div>
+            <div class="btnrow"><button class="secondary" id="cageBtn">Move the cage dots</button></div>
+            <p class="note" id="cageInfo"></p>
+            <button class="reset" data-reset="cage">Reset cage</button>
+          </div>
+          <h3 class="sub">Wavy layers</h3>
+          <p class="note">The clay layers rise and fall round the piece instead of lying flat. Rings partway up wave up and down, and every layer bends to pass through them: layers crowd together where two rings come close and spread out where they part, so the lines of clay make the pattern. (The isocurve technique from <i>Advanced 3D Printing with Grasshopper</i>.) See the layers with <b>Nozzle path</b> or <b>Both</b> above the picture.</p>
+          <label class="check" data-tipkey="wavy"><input type="checkbox" id="wlOn"> Wavy layers</label>
+          <div class="only-wl">
+            <div data-num="wl_rings" data-label="Wavy rings" data-hint="up the piece" data-min="1" data-max="3" data-step="1"></div>
+            <div data-num="wl_waves" data-label="Waves around" data-min="2" data-max="8" data-step="1"></div>
+            <div data-num="wl_rise" data-label="Rise and fall" data-unit="mm" data-hint="how far each ring moves up and down" data-min="0" data-max="15" data-step="0.5"></div>
+            <label class="check"><input type="checkbox" id="wlAlt"> Every other ring waves the opposite way</label>
+            <div data-num="wl_turn" data-label="Turn the waves" data-unit="°" data-min="0" data-max="180" data-step="5"></div>
+            <div data-num="wl_bulge" data-label="Bulge with the waves" data-unit="mm" data-hint="the wall swells where a ring rises" data-min="0" data-max="12" data-step="0.5"></div>
+            <p class="note warnnote" id="wlCap" hidden></p>
+            <p class="note" id="wlInfo"></p>
+            <button class="reset" data-reset="wl">Reset wavy layers</button>
+          </div>
+          <p class="note">With the cage, choose <b>Lift layers</b> while moving the dots to raise or drop the layers at any dot, so you can draw your own wavy rings.</p>
+          <p class="note">New and untested on the printer: try a small piece first. Bulges, dents and rim peaks still have to pass the same lean check as every other shape, and the red dots in the picture show where they don’t.</p>
+        </div>
+      </details>
+      <h2 class="group">Surface</h2>
+      <details>
+        <summary>Surface pattern</summary>
+        <div class="rowhead"><select id="pattern" aria-label="Pattern" data-tipkey="pattern">
+          <option value="NONE">Smooth</option><option value="RIBS">Vertical ribs</option><option value="SPIRAL">Spiral ribs</option>
+          <option value="BANDS">Bands</option><option value="BUBBLES">Bubbles</option><option value="DIAMONDS">Diamonds</option>
+          <option value="SCALLOPS">Scalloped flutes</option><option value="WEAVE">Weave</option><option value="CORAL">Coral</option>
+          <option value="IMAGE">My picture</option>
+        </select><button type="button" class="tipbtn" data-tipkey="pattern" aria-label="About the surface patterns" aria-expanded="false">?</button></div>
+        <p class="note" id="patternNote"></p>
+        <div class="only-img">
+          <div class="img-row"><canvas id="imgPrev" width="160" height="120" aria-label="Your picture, as it will be pressed into the clay"></canvas>
+            <div><button class="secondary" id="imgPick">Choose a picture</button><input type="file" id="imgFile" accept="image/*" hidden>
+              <p class="note" id="imgInfo">A drawing works best: thick dark lines on white paper, photographed or scanned. Photos work too.</p></div></div>
+          <div class="seg" id="imgDir" role="group" aria-label="Dark parts of the picture">
+            <button data-v="OUT">Dark parts stand out</button><button data-v="IN">Dark parts press in</button>
+          </div>
+          <div data-num="image_n" data-label="Times around" data-min="1" data-max="6" data-step="1"></div>
+          <div data-num="image_h" data-label="Picture height" data-unit="mm" data-hint="up the piece" data-min="10" data-max="200" data-step="1"></div>
+        </div>
+        <div class="only-tex">
+          <div data-num="depth" data-label="Depth" data-unit="mm" data-hint="how far it stands out" data-min="0.2" data-max="3" data-step="0.1"></div>
+          <label class="check"><input type="checkbox" id="depthVary"> Change depth up the piece</label>
+          <div class="only-vary" data-num="depth_top" data-label="Depth at the top" data-unit="mm" data-hint="the depth above is at the foot" data-min="0.2" data-max="3" data-step="0.1"></div>
+          <div class="only-rep" data-num="repeats" data-label="How many around" data-min="2" data-max="60" data-step="1"></div>
+          <div class="only-pitch" data-num="pitch" data-label="Pattern height" data-unit="mm" data-min="5" data-max="200" data-step="1"></div>
+          <div class="only-seed" data-num="pattern_seed" data-label="Variant" data-hint="a different layout" data-min="1" data-max="99" data-step="1"></div>
+          <div class="seg" id="patWhere" role="group" aria-label="Where the pattern goes">
+            <button data-v="ALL">All over</button><button data-v="PAINT">Only where painted</button>
+          </div>
+          <div class="only-paint btnrow"><button class="secondary paintbtn" data-paint="base">Paint where it goes</button></div>
+        </div>
+        <div id="effects"></div>
+        <button class="add-row" id="addEffect">Add another pattern on top</button>
+        <p class="note" id="effectNote"></p>
+        <div class="only-fade">
+          <div data-num="fade_top" data-label="Smooth band at the lip" data-unit="mm" data-min="0" data-max="30" data-step="1"></div>
+          <div data-num="fade_bottom" data-label="Smooth band at the foot" data-unit="mm" data-min="0" data-max="30" data-step="1"></div>
+          <p class="note">The smooth bands apply to both the surface pattern and the bead texture.</p>
+        </div>
+        <button class="reset" data-reset="pattern">Reset pattern</button>
+      </details>
+      <details>
+        <summary>Bead texture</summary>
+        <p class="note">Instead of changing the shape, the printer pushes a little more or less clay as it goes, so the bead itself swells and thins. It never changes how far the wall leans.</p>
+        <div class="seg" id="bead" role="group" aria-label="Bead texture">
+          <button data-v="STEADY">Even</button><button data-v="PEARLS">Pearls</button><button data-v="KNIT">Knit</button><button data-v="DIAGONAL">Diagonal</button>
+        </div>
+        <p class="note" id="beadNote"></p>
+        <div class="only-bead">
+          <div data-num="bead_amt" data-label="Strength" data-unit="%" data-hint="how much the bead swells" data-min="5" data-max="45" data-step="1"></div>
+          <div data-num="bead_n" data-label="Swells around" data-min="4" data-max="80" data-step="1"></div>
+          <p class="note">New and untested on the printer: try a small piece first to see how strongly it shows.</p>
+        </div>
+        <button class="reset" data-reset="bead">Reset bead texture</button>
+      </details>
+      <h2 class="group">Extras</h2>
       <details class="only-handleable" open>
         <summary>Handle</summary>
         <label class="check" data-tipkey="handle"><input type="checkbox" id="handleOn"> Add a handle</label>
@@ -403,7 +507,7 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
           <div data-num="handle_reach" data-label="How far it reaches out" data-unit="mm" data-min="15" data-max="55" data-step="1"></div>
           <div data-num="handle_w" data-label="Handle width" data-unit="mm" data-hint="seen from the front" data-min="8" data-max="24" data-step="1"></div>
           <div data-num="handle_lines" data-label="Handle thickness" data-unit="lines" data-hint="about 3 mm each" data-min="2" data-max="4" data-step="1"></div>
-          <label class="check" data-tipkey="handlePad"><input type="checkbox" id="handlePad"> Thicker wall behind the handle <span class="hint">(a second line inside the flat strip, so pressing a handle on doesn't push the wall in)</span></label>
+          <label class="check" data-tipkey="handlePad"><input type="checkbox" id="handlePad"> Thicker wall behind the handle <span class="hint">(5 mm, for pressing a handle on)</span></label>
           <label class="check" data-tipkey="batch"><input type="checkbox" id="handleBatch"> Print several handles at once</label>
           <div class="only-batch">
             <div data-num="handle_n" data-label="Handles in one print file" data-hint="for a class set or spares" data-min="1" data-max="12" data-step="1"></div>
@@ -415,7 +519,6 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
           <button class="reset" data-reset="handle">Reset handle</button>
         </div>
       </details>
-
       <details class="only-stack" open>
         <summary>Stacking</summary>
         <p class="note">The narrow round foot sits down inside the rim of the piece below, so a set stacks like segments of bamboo. The foot follows the rim size, so every piece made with the same settings fits every other.</p>
@@ -425,15 +528,26 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <p class="note">New and untested on the printer: print two small ones first and check the fit after firing. Keep glaze off the outside of the foot and the inside of the rim, where the pieces touch. Unstack before lighting.</p>
         <button class="reset" data-reset="stack">Reset stacking</button>
       </details>
-
+      <details open>
+        <summary>Initials on the bottom</summary>
+        <div class="row"><label for="initials"><span>Up to 3 letters</span><span class="hint">optional</span></label>
+          <input type="text" id="initials" maxlength="3" autocomplete="off" spellcheck="false" placeholder="ABC"
+            style="grid-column:1/-1;text-transform:uppercase;letter-spacing:.2em;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)">
+        </div>
+        <p class="note" id="initFit"></p>
+        <button class="reset" data-reset="initials">Clear initials</button>
+        <canvas id="bottom" width="300" height="300" aria-label="Bottom layer preview"></canvas>
+        <p class="note">This is the first layer, seen from underneath. The letters are pressed into the unglazed foot as grooves, with one extra solid layer above them so the base stays strong, and read the right way round when you tip the piece forward onto its rim.</p>
+      </details>
+      <h2 class="group">Printing</h2>
       <details>
-        <summary>Base and walls</summary>
+        <summary>Base, walls and layers</summary>
+        <label class="check" data-tipkey="adaptive"><input type="checkbox" id="adaptive"> Adaptive layers <span class="hint">(thinner layers where the wall flares; on by default)</span></label>
         <label class="check"><input type="checkbox" id="baseWeave"> Woven base <span class="hint">(the middle base layer crosses the rings to tie the base together; being tested)</span></label>
         <label class="check"><input type="checkbox" id="twoLines"> Two-line walls <span class="hint">(stronger, about 5 mm thick; takes about 1.7x the clay and time; being tested)</span></label>
         <label class="check sub"><input type="checkbox" id="smoothInner"> Smooth inner line <span class="hint">(pattern only on the outside; with deep patterns the inside follows just enough of them to keep the lines touching)</span></label>
         <div class="teacher-only" data-num="wall_gap" data-label="Two-line spacing" data-unit="% of line" data-hint="lower = lines overlap more" data-min="50" data-max="90" data-step="1"></div>
       </details>
-
       <details class="teacher-only">
         <summary>Clay printer</summary>
         <div data-num="shrink" data-label="Clay shrinkage" data-unit="%" data-min="0" data-max="20" data-step="0.5"></div>
@@ -449,19 +563,6 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <div data-num="MaxStep" data-label="Overhang warning" data-unit="% of line" data-min="20" data-max="60" data-step="1"></div>
         <label class="check"><input type="checkbox" id="Spiral"> Spiral walls (vase mode)</label>
       </details>
-
-      <details open>
-        <summary>Initials on the bottom</summary>
-        <div class="row"><label for="initials"><span>Up to 3 letters</span><span class="hint">optional</span></label>
-          <input type="text" id="initials" maxlength="3" autocomplete="off" spellcheck="false" placeholder="ABC"
-            style="grid-column:1/-1;text-transform:uppercase;letter-spacing:.2em;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg)">
-        </div>
-        <p class="note" id="initFit"></p>
-        <button class="reset" data-reset="initials">Clear initials</button>
-        <canvas id="bottom" width="300" height="300" aria-label="Bottom layer preview"></canvas>
-        <p class="note">This is the first layer, seen from underneath. The letters are pressed into the unglazed foot as grooves, with one extra solid layer above them so the base stays strong, and read the right way round when you tip the piece forward onto its rim.</p>
-      </details>
-
       <details class="teacher-only">
         <summary>Plastic test print (STL)</summary>
         <div class="seg" id="fdm" role="group" aria-label="STL style">
@@ -472,8 +573,9 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
           <div data-num="floor" data-label="Floor" data-unit="mm" data-min="0.8" data-max="6" data-step="0.1"></div>
         </div>
         <p class="note">This saves an <strong>.stl</strong> 3D model, not a print file. It works with any plastic printer: open it in that printer’s own slicer (Bambu Studio, Cura, PrusaSlicer). It’s the finished size (plastic doesn’t shrink) and always watertight. Initials are only added to the clay print file.</p>
+        <button class="secondary" id="dlS">Download STL for a plastic printer</button>
       </details>
-
+      <h2 class="group">Help</h2>
       <details>
         <summary>From file to finished piece</summary>
         <ol class="steps">
@@ -484,7 +586,6 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         </ol>
         <p class="note teacher-only">Teacher: if the printed lines come out too fat, raise Clay flow toward 0.90–0.95; too thin, lower it toward 0.75–0.80. Open Clay printer settings to change it.</p>
       </details>
-
       <details>
         <summary>Getting the clay right</summary>
         <p class="note">Printing clay is much softer than clay for hand-building: about as wet as you can go and still just about wedge it. A coil should bend easily and smear under your thumb. If it feels like it is ready for throwing or hand-building, it is too stiff.</p>
@@ -496,7 +597,6 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
           <li><strong>Slowing down on the printer’s screen:</strong> lower the move speed and leave extrusion at 100%. Lowering extrusion makes every line thinner.</li>
         </ul>
       </details>
-
       <div class="advanced">
         <label class="switch"><input type="checkbox" id="advToggle" role="switch"> <span>Advanced settings</span></label>
         <p class="note" id="advNote">Unlocks every shape option, the printer settings and plastic STL files. Safety limits become warnings only. Needs the code.</p>
@@ -504,23 +604,13 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
     </div>
     <div class="actGrip" id="actGrip" role="separator" aria-orientation="horizontal" title="Drag to resize"></div>
     <div class="actions">
-      <label class="check" data-tipkey="adaptive">
-        <input type="checkbox" id="adaptive"> Adaptive layers <span class="hint">(thinner where the wall flares)</span></label>
       <label class="fname" for="fileName">File name <span class="hint">(optional)</span>
         <input type="text" id="fileName" maxlength="60" autocomplete="off" spellcheck="false" placeholder=""></label>
       <button class="primary" id="dlG">Save the print file</button>
       <button class="secondary only-handle" id="dlH">Save the handle print file</button>
       <p class="note" id="saved" aria-live="polite"></p>
-      <p class="note machine">Print files from this page are set up only for the <strong>Eazao Potter X-1</strong> clay printer: its 167 mm plate, clay nozzle and settings. Don’t run them on any other printer.</p>
-      <button class="secondary teacher-only" id="dlS">Download STL for a plastic printer</button>
-      <div class="btnrow design-io">
-        <button class="secondary" id="saveDesign" title="Save this design as a file you can open again later, on any computer">Save design</button>
-        <button class="secondary" id="openDesign" title="Open a design file saved from Clay Studio">Open design</button>
-        <input type="file" id="openFile" accept=".json,application/json" hidden>
-        <button class="secondary" id="openGcode" title="Look through any print file (from Clay Studio, Cura or anything else) without changing your design">Check a print file</button>
-        <input type="file" id="gcodeFile" accept=".gcode,.gco,.g,.txt" hidden>
-      </div>
       <p class="note version" id="appVersion"></p>
+      <p class="note machine">Print files from this page are set up only for the <strong>Eazao Potter X-1</strong> clay printer: its 167 mm plate, clay nozzle and settings. Don’t run them on any other printer.</p>
     </div>
     <div class="sideGrip" id="sideGrip" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
   </aside>
@@ -540,10 +630,19 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
       <div class="dims" id="dims"></div>
       <div class="gview" id="gview" hidden>
         <div class="gv-head"><b>Checking: <span id="gvName"></span></b><button class="primary" id="gvBack">Back to my design</button></div>
+        <div class="gv-made" id="gvMade"><p id="gvMadeText"></p>
+          <div class="btnrow"><button class="secondary" id="gvOpen" hidden>Open this design</button><button class="secondary" id="gvUpdate" hidden>Update this print file</button></div>
+          <p class="note" id="gvUpdNote" hidden></p></div>
         <pre id="gvHeader"></pre>
         <table id="gvStats"></table>
         <canvas id="gvChart" width="900" height="220" aria-label="Push rate and speed by layer"></canvas>
         <p class="note" id="gvNote">Push rate is how hard the clay drive works (our grinding measure). Use Watch it print to step through the file.</p>
+      </div>
+      <div class="gview" id="planView" hidden>
+        <div class="gv-head"><b>Barrel plan</b><button class="secondary" id="planMore">Add files</button><button class="primary" id="planClose">Close</button></div>
+        <p class="note" id="planSum"></p>
+        <table class="plan" id="planTable"></table>
+        <p class="note">Smallest first and tallest last, so the tall pieces get the firmer clay from the end of the barrel. A barrel is counted as about <span id="planCap"></span> ml (500 ml, filled about 80%). Start each barrel fresh, and don’t print the last 50 ml or so: it’s the stiffest. Files marked older were saved with an earlier Clay Studio: check them first.</p>
       </div>
       <div class="brushbar" id="brushbar" hidden>
         <div class="bb-head"><b id="bbTitle">Sculpt</b><button class="secondary" id="bbUndo" title="Undo (⌘Z / Ctrl+Z)">↶ Undo</button><button class="primary" id="bbDone">Done</button></div>
@@ -2171,21 +2270,27 @@ var ClayCore = (function () {
       var f = (zmod - zs[lo]) / (zs[hi] - zs[lo]), a = rings[lo][m], b = rings[hi][m];
       return [a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1])];
     }
-    var rim = [];
-    for (m = 0; m < npt; m++) {
-      var prev = null, h = zmax;
-      for (j = 0; j < zs.length; j++) {
-        var p = rings[j][m], t = topf(p[0], p[1]), f = (t === null || t === undefined) ? 1e9 : t - zs[j];
-        if (prev === null && f <= 0) { h = zs[0]; break; }
-        if (prev !== null && prev[1] > 0 && 0 >= f) { h = prev[0] + prev[1] / (prev[1] - f) * (zs[j] - prev[0]); break; }
-        prev = [zs[j], f];
+    // where each column of the wall (point m of every ring) meets a height field: the top, or a guide ring
+    function column_heights(fn) {
+      var out = [];
+      for (var m = 0; m < npt; m++) {
+        var prev = null, h = zmax;
+        for (var j = 0; j < zs.length; j++) {
+          var p = rings[j][m], t = fn(p[0], p[1]), f = (t === null || t === undefined) ? 1e9 : t - zs[j];
+          if (prev === null && f <= 0) { h = zs[0]; break; }
+          if (prev !== null && prev[1] > 0 && 0 >= f) { h = prev[0] + prev[1] / (prev[1] - f) * (zs[j] - prev[0]); break; }
+          prev = [zs[j], f];
+        }
+        out.push((h - zmin) * scale);
       }
-      rim.push((h - zmin) * scale);
+      return out;
     }
+    var rim = column_heights(topf);
     var hmin = Math.min.apply(null, rim), hmax = Math.max.apply(null, rim);
     if (hmin - z0 < LayerH)
       return { error: 'The top comes down into the base (lowest rim ' + fixed(hmin, 1) + ' mm, base top ' + fixed(z0, 1) +
         ' mm). Use a gentler slope or raise the top.' };
+    if (top.guides && top.guides.length) return guided_layers(top, rim, column_heights, wall_at, npt, zmin, scale, LayerH, z0, hmin, hmax);
     var n = Math.max(1, Math.ceil((hmax - z0) / LayerH - 1e-9));   // v2.6: no tilted layer thicker than LayerH (was 1.25 x)
     var thick = rim.map(function (h) { return (h - z0) / n; }), out = [];
     for (var k = 1; k <= n; k++) {
@@ -2198,6 +2303,90 @@ var ClayCore = (function () {
     }
     return { loops: out, n: n, rim: [hmin, hmax], thick: [Math.min.apply(null, thick), Math.max.apply(null, thick)],
       tilt: top.tilt || 0, z0: z0 };
+  }
+
+  // Isocurve layers (Dec 2026, after Garcia Cuevas & Pugliese, "Advanced 3D Printing with Grasshopper"): guide rings
+  // partway up the wall, each a height field the layers must pass through. Every column of the wall gets knots at the
+  // base top, each guide and the rim; a monotone cubic through them (shared fractions u up the wall) is split into the
+  // SAME number of layers in every column, as the book's Divide Curve by count does on a loft's isocurves. Layers
+  // bunch where two rings come close and spread where they part; none is thicker than LayerH.
+  function pchip_slopes(us, zs) {
+    var n = us.length, d = [], h = [], m = [], i;
+    for (i = 0; i < n - 1; i++) { h.push(us[i + 1] - us[i]); d.push((zs[i + 1] - zs[i]) / h[i]); }
+    if (n === 2) return [d[0], d[0]];
+    for (i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] <= 0) m[i] = 0;
+      else { var w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
+    }
+    var e0 = ((2 * h[0] + h[1]) * d[0] - h[0] * d[1]) / (h[0] + h[1]);
+    if (e0 * d[0] <= 0) e0 = 0; else if (d[0] * d[1] <= 0 && Math.abs(e0) > Math.abs(3 * d[0])) e0 = 3 * d[0];
+    var k = n - 2, e1 = ((2 * h[k] + h[k - 1]) * d[k] - h[k] * d[k - 1]) / (h[k] + h[k - 1]);
+    if (e1 * d[k] <= 0) e1 = 0; else if (d[k] * d[k - 1] <= 0 && Math.abs(e1) > Math.abs(3 * d[k])) e1 = 3 * d[k];
+    m[0] = e0; m[n - 1] = e1;
+    return m;
+  }
+  function pchip_at(us, zs, ms, u) {
+    var i = 0, n = us.length;
+    while (i < n - 2 && u > us[i + 1]) i++;
+    var h = us[i + 1] - us[i], t = (u - us[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * zs[i] + (t3 - 2 * t2 + t) * h * ms[i] + (-2 * t3 + 3 * t2) * zs[i + 1] + (t3 - t2) * h * ms[i + 1];
+  }
+  function guided_layers(top, rim, column_heights, wall_at, npt, zmin, scale, LayerH, z0, hmin, hmax) {
+    var G = top.guides.map(function (g) { return column_heights(g.f); }), J = G.length, m, j, k;
+    var us = [0];
+    for (j = 0; j < J; j++) {
+      var acc = 0; for (m = 0; m < npt; m++) acc += (G[j][m] - z0) / (rim[m] - z0);
+      us.push(acc / npt);
+    }
+    us.push(1);
+    var gap = 2 * LayerH;
+    for (m = 0; m < npt; m++) {
+      var lo = z0;
+      for (j = 0; j <= J; j++) {
+        var hi = j < J ? G[j][m] : rim[m];
+        if (hi - lo < gap)
+          return { error: 'The wavy layers come too close ' + (j === 0 ? 'to the base' : (j === J ? 'to the rim' : 'to each other')) +
+            ' (' + fixed(hi - lo, 1) + ' mm apart; at least ' + fixed(gap, 1) + ' mm). Use less rise or fewer rings.' };
+        lo = hi;
+      }
+    }
+    for (j = 0; j <= J; j++) if (us[j + 1] - us[j] < 1e-6)
+      return { error: 'The wavy rings reach too close to the ' + (j === J ? 'rim' : 'base') + '. Use less rise or fewer rings.' };
+    var cols = [];
+    for (m = 0; m < npt; m++) {
+      var zk = [z0]; for (j = 0; j < J; j++) zk.push(G[j][m]); zk.push(rim[m]);
+      cols.push([zk, pchip_slopes(us, zk)]);
+    }
+    var steep = 0;
+    for (m = 0; m < npt; m++) for (k = 0; k <= 400; k++) {
+      var a = pchip_at(us, cols[m][0], cols[m][1], k / 400), b = pchip_at(us, cols[m][0], cols[m][1], (k + 1) / 400);
+      if (k < 400) steep = Math.max(steep, (b - a) * 400);
+    }
+    var n = Math.max(1, Math.ceil(steep / LayerH - 1e-9)), hz, tmin, tmax;
+    for (var tries = 0; ; tries++, n++) {
+      hz = []; tmin = 1e9; tmax = 0;
+      for (m = 0; m < npt; m++) {
+        var col = [z0];
+        for (k = 1; k <= n; k++) col.push(k === n ? rim[m] : pchip_at(us, cols[m][0], cols[m][1], k / n));
+        for (k = 1; k <= n; k++) { var t = col[k] - col[k - 1]; tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); }
+        hz.push(col);
+      }
+      if (tmax <= LayerH + 1e-9 || tries === 49) break;
+    }
+    var out = [], tilt = 0;
+    for (k = 1; k <= n; k++) {
+      var lay = [];
+      for (m = 0; m < npt; m++) {
+        var th = hz[m][k] - hz[m][k - 1], q = wall_at(m, zmin + (hz[m][k] - 0.5 * th) / scale);
+        lay.push([q[0] * scale, q[1] * scale, hz[m][k], th]);
+      }
+      for (m = 0; m < npt; m++) {
+        var p0 = lay[m], p1 = lay[(m + 1) % npt], ds = hyp(p1[0] - p0[0], p1[1] - p0[1]);
+        if (ds > 1e-9) tilt = Math.max(tilt, Math.atan(Math.abs(p1[2] - p0[2]) / ds) * 180 / Math.PI);
+      }
+      out.push(lay);
+    }
+    return { loops: out, n: n, rim: [hmin, hmax], thick: [tmin, tmax], tilt: Math.max(top.tilt || 0, tilt), z0: z0, guided: J };
   }
 
   // two-line walls on tilted layers: each point of the inner line takes the height and thickness of the nearest outer
@@ -2733,11 +2922,11 @@ var ClayCore = (function () {
       (s.ZigZag ? 'zig-zag' : (s.BaseWeave ? 'woven' : 'concentric')) + ' base) | spiral: ' + (s.Spiral && !s.TwoLines ? 'on' : 'off') + (s.TwoLines ? ' | walls: 2 lines' : '') +
       (npad ? ' | handle: wall doubled behind it (' + npad + ' layers, not spiral)' : ''));
     if (sl) {
-      info.push('NON-PLANAR TOP: ' + sl.n + ' wall layers, ' + fixed(sl.thick[0], 2) + '-' + fixed(sl.thick[1], 2) + ' mm thick | rim ' +
-        fixed(sl.rim[0], 1) + '-' + fixed(sl.rim[1], 1) + ' mm | top tilts up to ' + fixed(sl.tilt, 0) + ' deg');
-      if (sl.thick[0] < 0.4) warn.push('Non-planar top: thinnest layers are ' + fixed(sl.thick[0], 2) +
-        ' mm (low side). Below ~0.4 mm the clay smears - use a gentler slope.');
-      if (sl.tilt > 25) warn.push('Top tilts up to ' + fixed(sl.tilt, 0) + ' deg. Check the nozzle body clears the high side of the rim.');
+      info.push((sl.guided ? 'WAVY LAYERS: ' + sl.guided + ' guide ring' + (sl.guided > 1 ? 's' : '') + ', ' : 'NON-PLANAR TOP: ') + sl.n + ' wall layers, ' + fixed(sl.thick[0], 2) + '-' + fixed(sl.thick[1], 2) + ' mm thick | rim ' +
+        fixed(sl.rim[0], 1) + '-' + fixed(sl.rim[1], 1) + ' mm | ' + (sl.guided ? 'layers tilt' : 'top tilts') + ' up to ' + fixed(sl.tilt, 0) + ' deg');
+      if (sl.thick[0] < 0.4) warn.push((sl.guided ? 'Wavy layers' : 'Non-planar top') + ': thinnest layers are ' + fixed(sl.thick[0], 2) +
+        ' mm' + (sl.guided ? '' : ' (low side)') + '. Below ~0.4 mm the clay smears - use a gentler slope.');
+      if (sl.tilt > 25) warn.push((sl.guided ? 'Layers tilt' : 'Top tilts') + ' up to ' + fixed(sl.tilt, 0) + ' deg. Check the nozzle body clears the high side of the rim.');
       if (s.AutoFix) warn.push('Auto-fix overhangs only applies to the flat base, not the non-planar walls.');
     }
     info.push('Clay path: ' + fixed(plen / 1000, 1) + ' m | est. time: ' + fixed(t_min, 0) + ' min');
@@ -2859,7 +3048,143 @@ var ClayCore = (function () {
     return out;
   }
 
-  return { VERSION: VERSION, settings: settings, generate: generate, generate_flat: generate_flat, preview_paths: preview_paths, fmt: fmt, fixed: fixed,
+  // ---------- update an older print file (Dec 2026) ----------
+  // For a Clay Studio print file saved before designs were stored inside print files: bring the file itself up to
+  // date where that can be done on the moves alone. Printing moves at more than 20 mm/s slow to 20 (first layer,
+  // travels and retracts unchanged); every travel longer than LIFT_MIN lifts HOP first, so the nozzle doesn't drag
+  // through the base; two-line walls printed 85% of a line apart get their inner line moved out to 70% (along its
+  // own outward normal, with the clay for each moved stretch rescaled by its new length). Only layers made of
+  // exactly two closed loops are moved. Returns { text, notes: [what changed], changed }.
+  function updatePrintFile(text, nowText, appVersion) {
+    var lines = text.split('\n'), NUMRE = /([XYZEF])(-?[\d.]+)/g, notes = [];
+    var parse = function (ln) {
+      var code = ln.split(';')[0].trim();
+      if (!code) return null;
+      var a = {}, m; NUMRE.lastIndex = 0;
+      while ((m = NUMRE.exec(code))) a[m[1]] = parseFloat(m[2]);
+      return { g: code.split(/\s+/)[0], a: a };
+    };
+    var head = lines.slice(0, 40).join('\n');
+    var spM = /; layer [^\n]*\| speed ([\d.]+) mm\/s/.exec(head), oldSpeed = spM ? parseFloat(spM[1]) : 0;
+    var NEW_SPEED = 20, oldF = Math.round(oldSpeed * 60), newF = NEW_SPEED * 60, slow = oldSpeed > NEW_SPEED + 1e-9;
+    var twoOld = /; WALLS: two lines \(about 5\.5 mm thick\)|; WALLS: two lines 85% of a line apart/.test(head);
+    var lineW = (/\| line ([\d.]+) mm/.exec(head) || [0, 3])[1] * 1, SHIFT = lineW * (0.85 - 0.7);
+    // pass 1: every move with its start point
+    var moves = [], x = 0, y = 0, z = 0, e = 0, layer = -1, i, k;
+    for (i = 0; i < lines.length; i++) {
+      var ln = lines[i];
+      if (ln.indexOf(';LAYER:') === 0) { layer = parseInt(ln.slice(7), 10); continue; }
+      var p = parse(ln);
+      if (!p) continue;
+      if (p.g === 'G92') { if ('E' in p.a) e = p.a.E; if ('Z' in p.a) z = p.a.Z; continue; }
+      if (p.g !== 'G0' && p.g !== 'G1') continue;
+      var nx = 'X' in p.a ? p.a.X : x, ny = 'Y' in p.a ? p.a.Y : y, nz = 'Z' in p.a ? p.a.Z : z, ne = 'E' in p.a ? p.a.E : e;
+      var xy = ('X' in p.a) || ('Y' in p.a);
+      moves.push({ i: i, g: p.g, s: [x, y, z], t: [nx, ny, nz], e0: e, e1: ne, extr: xy && ('E' in p.a) && ne > e + 1e-9, layer: layer, a: p.a });
+      x = nx; y = ny; z = nz; e = ne;
+    }
+    var area = function (pts) {
+      var s2 = 0;
+      for (var q = 0; q < pts.length; q++) { var u = pts[q], v = pts[(q + 1) % pts.length]; s2 += u[0] * v[1] - v[0] * u[1]; }
+      return 0.5 * s2;
+    };
+    var dist = function (u, v) { return Math.hypot(u[0] - v[0], u[1] - v[1]); };
+    // pass 2: two-line layers, inner loop moved out
+    var newXY = {}, shifted = 0;
+    if (twoOld) {
+      var byLayer = {};
+      moves.forEach(function (m, idx) { if (m.layer >= 1) (byLayer[m.layer] = byLayer[m.layer] || []).push(idx); });
+      Object.keys(byLayer).forEach(function (L) {
+        var pr = byLayer[L].filter(function (idx) { return moves[idx].extr; });
+        if (pr.length < 20) return;
+        var runs = [], cur = [pr[0]];
+        for (var q = 1; q < pr.length; q++) { if (pr[q] === pr[q - 1] + 1) cur.push(pr[q]); else { runs.push(cur); cur = [pr[q]]; } }
+        runs.push(cur);
+        var loops = [];
+        runs.forEach(function (r) {
+          var st = moves[r[0]].s, acc = 0, cut = -1;
+          for (var j = 0; j < r.length; j++) {
+            var m = moves[r[j]]; acc += dist(m.s, m.t);
+            if (acc > 30 && dist(m.t, st) < 1.2) {
+              cut = j;                               // then step on while the loop keeps closing in on its start
+              while (cut + 1 < r.length && dist(moves[r[cut + 1]].t, st) < dist(moves[r[cut]].t, st)) cut++;
+              break;
+            }
+          }
+          if (cut < 0 || cut === r.length - 1) { loops.push(r); return; }
+          loops.push(r.slice(0, cut + 1));
+          var rest = r.slice(cut + 2);                 // r[cut + 1] is the printed hop between the lines
+          if (rest.length) loops.push(rest);
+        });
+        var closed = loops.filter(function (lp) { return lp.length > 10 && dist(moves[lp[0]].s, moves[lp[lp.length - 1]].t) < 3.5; });
+        var nIn = closed.reduce(function (a2, lp) { return a2 + lp.length; }, 0);
+        if (closed.length !== 2 || nIn < pr.length - 2) return;
+        var A = closed.map(function (lp) { return Math.abs(area(lp.map(function (idx) { return moves[idx].t; }))); });
+        var inner = A[0] < A[1] ? closed[0] : closed[1], ratio = Math.min(A[0], A[1]) / Math.max(A[0], A[1]);
+        if (!(ratio > 0.6 && ratio < 0.999)) return;
+        var pts = inner.map(function (idx) { return moves[idx].t; }), sgn = area(pts) > 0 ? 1 : -1, n = pts.length;
+        inner.forEach(function (idx, j) {
+          var p0 = pts[(j - 1 + n) % n], p2 = pts[(j + 1) % n], dx = p2[0] - p0[0], dy = p2[1] - p0[1], d = Math.hypot(dx, dy) || 1;
+          newXY[idx] = [pts[j][0] + SHIFT * sgn * dy / d, pts[j][1] - SHIFT * sgn * dx / d];
+        });
+        var first = inner[0] - 1;                     // the move that reaches the inner loop's first point moves too
+        if (first >= 0 && moves[first].layer === moves[inner[0]].layer) {
+          var pa = moves[inner[0]].s, p0b = pts[n - 2], p2b = pts[0], dxb = p2b[0] - p0b[0], dyb = p2b[1] - p0b[1], db = Math.hypot(dxb, dyb) || 1;
+          newXY[first] = [pa[0] + SHIFT * sgn * dyb / db, pa[1] - SHIFT * sgn * dxb / db];
+        }
+        shifted++;
+      });
+    }
+    // pass 3: write
+    var out = lines.slice(), eOff = 0, slowed = 0, lifts = 0, cz = 0, prevLift = false;
+    var f3 = function (v) { return v.toFixed(3).replace(/0+$/, '').replace(/\.$/, ''); };
+    var newEnd = moves.map(function (m, idx) { return newXY[idx] || [m.t[0], m.t[1]]; });
+    var nextMoveLine = function (idx) { return idx + 1 < moves.length ? moves[idx + 1].i : lines.length; };
+    moves.forEach(function (m, idx) {
+      var a = m.a, xy = ('X' in a) || ('Y' in a), start = idx > 0 ? newEnd[idx - 1] : [m.s[0], m.s[1]], end = newEnd[idx];
+      var moved = (idx in newXY) || (idx > 0 && (idx - 1) in newXY);
+      if (m.extr && moved) {
+        var oldLen = dist(m.s, m.t), newLen = dist(start, end), de = m.e1 - m.e0;
+        if (oldLen > 1e-6) eOff += de * (newLen / oldLen) - de;
+      }
+      var parts = lines[m.i].split(';'), code = parts[0].trim(), cmt = parts.length > 1 ? parts.slice(1).join(';') : null;
+      var toks = code.split(/\s+/).map(function (tk) {
+        var c = tk[0];
+        if (c === 'X' && (idx in newXY)) return 'X' + f3(end[0]);
+        if (c === 'Y' && (idx in newXY)) return 'Y' + f3(end[1]);
+        if (c === 'E' && Math.abs(eOff) > 1e-9) return 'E' + (a.E + eOff).toFixed(5);
+        if (c === 'F' && slow && m.g === 'G1' && m.extr && Math.round(a.F) === oldF) { slowed++; return 'F' + newF; }
+        return tk;
+      });
+      var outLn = toks.join(' ') + (cmt !== null ? ' ;' + cmt : '');
+      // lifts: a travel with no Z of its own, longer than LIFT_MIN, not already lifted
+      if (m.g === 'G0' && xy && !('Z' in a) && dist(start, end) > LIFT_MIN && !prevLift) {
+        outLn = 'G1 F' + FEED_Z + ' Z' + fmt(cz + HOP) + '\n' + outLn + '\nG1 F' + FEED_Z + ' Z' + fmt(cz);
+        lifts++;
+      }
+      out[m.i] = outLn;
+      prevLift = m.g === 'G1' && !xy && ('Z' in a) && !('E' in a) && a.Z > cz + 1e-6;
+      cz = m.t[2];
+      for (var ii = m.i + 1; ii < nextMoveLine(idx); ii++) if (/^G92/.test(lines[ii]) && /E/.test(lines[ii].split(';')[0])) eOff = 0;
+    });
+    if (slowed) notes.push('printing ' + NEW_SPEED + ' mm/s (was ' + oldSpeed + ')');
+    if (shifted) notes.push('two-line walls ' + (2 * lineW * 0.7 / 2).toFixed(1) + ' mm apart (was ' + (lineW * 0.85).toFixed(2) + ') on ' + shifted + ' layers');
+    if (lifts) notes.push(lifts + ' short travels now lift the nozzle ' + HOP + ' mm');
+    var changed = notes.length > 0;
+    if (changed) {
+      var hi = 0;
+      while (hi < out.length && hi < 20 && !/^; made with:/.test(out[hi])) hi++;
+      var note = '; updated ' + nowText + ' by Clay Studio ' + appVersion + ': ' + notes.join(', ') + '. Design-only changes (coral, patterns, handle strip, initials) need the design.';
+      out.splice(hi < out.length ? hi + 1 : 1, 0, note);
+      for (k = 0; k < 40 && k < out.length; k++) {
+        if (slow && /^; layer .*\| speed /.test(out[k])) out[k] = out[k].replace('speed ' + oldSpeed + ' mm/s', 'speed ' + NEW_SPEED + ' mm/s');
+        if (shifted && /^; WALLS: two lines/.test(out[k])) out[k] = out[k].replace(/two lines (\(about 5\.5 mm thick\)|85% of a line apart \([^)]*\))/, 'two lines 70% of a line apart (about ' + (lineW * 1.7).toFixed(1) + ' mm thick)');
+      }
+    }
+    return { text: out.join('\n'), notes: notes, changed: changed };
+  }
+
+  return { VERSION: VERSION, settings: settings, generate: generate, generate_flat: generate_flat, updatePrintFile: updatePrintFile, preview_paths: preview_paths, fmt: fmt, fixed: fixed,
     LoopIndex: LoopIndex, resample_n: resample_n, clean_initials: clean_initials, perimeter: perimeter, signed_area: signed_area };
 })();
 
@@ -2922,7 +3247,30 @@ var ClayShapes = (function () {
     ORNAMENT: { label: 'Ornament', outline: 'STAR', width: 65, height: 70, lobes: 8, lobe_depth: 0.12, twist: 75,
       // top eased Nov 2026 (was 0.52 / 0.40): the first print drooped a little at the top, which leaned 44 degrees; now 41
       profile: [[0.0, 0.58, 0.58], [0.28, 0.88, 0.88], [0.5, 1.0, 1.0], [0.74, 0.86, 0.86], [0.93, 0.55, 0.55], [1.0, 0.44, 0.44]],
-      pattern: 'NONE', depth: 1.0, repeats: 10, pitch: 60, fade_top: 6, fade_bottom: 6, rim: 'FLAT', tilt: 10, drop: 4, tab_h: 8 }
+      pattern: 'NONE', depth: 1.0, repeats: 10, pitch: 60, fade_top: 6, fade_bottom: 6, rim: 'FLAT', tilt: 10, drop: 4, tab_h: 8 },
+    // Dec 2026 (Matt: "other shapes you suggest sound cool"). Walls lean at most about 35 degrees, inside the student limit.
+    // Shallow dish: wide and low, for serving or as a plate; the printed width stays inside the 167 mm plate
+    PLATE: { label: 'Shallow dish', outline: 'CIRCLE', width: 135, height: 22, lobes: 6, lobe_depth: 0.15, twist: 0,
+      profile: [[0.0, 0.8, 0.8], [0.45, 0.89, 0.89], [1.0, 1.0, 1.0]],
+      pattern: 'NONE', depth: 0.8, repeats: 36, pitch: 40, fade_top: 4, fade_bottom: 4, rim: 'FLAT', tilt: 10, drop: 4, tab_h: 8, wave_n: 6, wave_d: 4 },
+    // Ring dish: a small low dish for rings and keys, with a gently scalloped rim
+    RINGDISH: { label: 'Ring dish', outline: 'CIRCLE', width: 85, height: 20, lobes: 6, lobe_depth: 0.15, twist: 0,
+      profile: [[0.0, 0.78, 0.78], [0.5, 0.9, 0.9], [1.0, 1.0, 1.0]],
+      pattern: 'NONE', depth: 0.8, repeats: 18, pitch: 40, fade_top: 4, fade_bottom: 4, rim: 'WAVE', tilt: 10, drop: 4, tab_h: 8, wave_n: 6, wave_d: 3 },
+    // Bud vase: a round belly, a narrow neck for one or two stems, and a small flared lip
+    BUDVASE: { label: 'Bud vase', outline: 'CIRCLE', width: 72, height: 130, lobes: 6, lobe_depth: 0.15, twist: 0,
+      profile: [[0.0, 0.66, 0.66], [0.28, 1.0, 1.0], [0.55, 0.78, 0.78], [0.82, 0.42, 0.42], [1.0, 0.48, 0.48]],
+      pattern: 'NONE', depth: 0.8, repeats: 16, pitch: 40, fade_top: 10, fade_bottom: 6, rim: 'FLAT', tilt: 10, drop: 4, tab_h: 8 },
+    // Wavy-layer vase (Dec 2026): the isocurve technique from Garcia Cuevas & Pugliese's book. Two rings wave the
+    // opposite way to each other, the layers crowd and spread between them, and the wall swells with them.
+    WAVY: { label: 'Wavy-layer vase', outline: 'CIRCLE', width: 95, height: 115, lobes: 6, lobe_depth: 0.15, twist: 0,
+      profile: [[0.0, 0.78, 0.78], [0.5, 1.0, 1.0], [1.0, 0.9, 0.9]],
+      pattern: 'NONE', depth: 0.8, repeats: 16, pitch: 40, fade_top: 10, fade_bottom: 6, rim: 'FLAT', tilt: 10, drop: 4, tab_h: 8,
+      wl_on: true, wl_rings: 2, wl_waves: 4, wl_rise: 5, wl_alt: true, wl_turn: 0, wl_bulge: 4 },
+    // Pencil cup: straight and tall, with a texture all the way round
+    PENCIL: { label: 'Pencil cup', outline: 'CIRCLE', width: 75, height: 100, lobes: 6, lobe_depth: 0.15, twist: 0,
+      profile: [[0.0, 0.95, 0.95], [1.0, 1.0, 1.0]],
+      pattern: 'WEAVE', depth: 1.0, repeats: 10, pitch: 18, fade_top: 8, fade_bottom: 6, rim: 'FLAT', tilt: 10, drop: 4, tab_h: 8 }
   };
 
   function pchip(xs, ys) {
@@ -3102,7 +3450,8 @@ var ClayShapes = (function () {
   }
   function cage_ok(c) {
     if (!c || !c.rings || !c.points || !c.scale || c.scale.length !== c.rings * c.points) return false;
-    return c.scale.some(function (v) { return Math.abs(v - 1) > 1e-6; }) || (c.lift || []).some(function (v) { return Math.abs(v) > 1e-6; });
+    return c.scale.some(function (v) { return Math.abs(v - 1) > 1e-6; }) || (c.lift || []).some(function (v) { return Math.abs(v) > 1e-6; }) ||
+      (c.rlift || []).some(function (v) { return Math.abs(v) > 1e-6; });
   }
 
   function Shape(spec, n) {
@@ -3236,12 +3585,25 @@ var ClayShapes = (function () {
     function layer(kind, A, R, P, seed, where, mask, At) {
       R = Math.max(1, Math.round(R));
       if (kind === 'WEAVE') R = 2 * Math.ceil(R / 2);       // the over-under has to come round to where it started
-      return { kind: kind, A: A, R: R, P: P, seed: Number(seed || 1), mask: where === 'PAINT' ? (grid_decode(mask) || grid_new()) : null,
+      return { kind: kind, A: A, R: R, P: P, seed: kind === 'IMAGE' ? Number(seed) : Number(seed || 1), mask: where === 'PAINT' ? (grid_decode(mask) || grid_new()) : null,
         At: (At === null || At === undefined || isNaN(Number(At))) ? A : Number(At) };   // depth at the top (same as A unless set)
     }
     this.layers = [];
     var Atop = spec.depth_top === null || spec.depth_top === undefined ? null : Number(spec.depth_top);
-    if (this.pattern !== 'NONE' && (this.A || Atop)) this.layers.push(layer(this.pattern, this.A, this.R, this.P, spec.pattern_seed, spec.pattern_where, spec.pattern_mask, Atop));
+    // My picture (Dec 2026): a grey picture {w, h, d: base64 bytes, 0 = flat, 255 = full depth} wrapped round the wall,
+    // image_n times around, image_h mm tall, centred up the piece; image_dir 'IN' presses it in instead of standing out
+    this.img = null;
+    if (this.pattern === 'IMAGE' && spec.image && spec.image.w && spec.image.h && spec.image.d) {
+      try {
+        var ib = atob(spec.image.d), iv = new Float32Array(ib.length);
+        for (var ii0 = 0; ii0 < ib.length; ii0++) iv[ii0] = ib.charCodeAt(ii0) / 255;
+        if (iv.length === spec.image.w * spec.image.h) this.img = { w: spec.image.w, h: spec.image.h, v: iv };
+      } catch (eImg) { this.img = null; }
+    }
+    if (this.pattern === 'IMAGE') {
+      if (this.img && (this.A || Atop)) this.layers.push(layer('IMAGE', this.A, Number(spec.image_n || 1), Math.max(5, Number(spec.image_h || 60)),
+        spec.image_dir === 'IN' ? -1 : 1, spec.pattern_where, spec.pattern_mask, Atop));
+    } else if (this.pattern !== 'NONE' && (this.A || Atop)) this.layers.push(layer(this.pattern, this.A, this.R, this.P, spec.pattern_seed, spec.pattern_where, spec.pattern_mask, Atop));
     var self = this;
     (spec.effects || []).forEach(function (e) {
       if (e && e.kind && e.kind !== 'NONE' && (Number(e.depth) || Number(e.depth_top))) self.layers.push(layer(e.kind, Number(e.depth), Number(e.repeats || 1), Number(e.pitch || 30), e.seed, e.where, e.mask, e.depth_top));
@@ -3289,7 +3651,114 @@ var ClayShapes = (function () {
         for (ii = 0; ii < n; ii++) { rims.push(this.rim(ii)); hmax = Math.max(hmax, rims[ii]); }
         this.H = hmax; this._rimc = null; this._tilt = undefined;   // rims were found under a provisional height
       }
+      // lifted dots on the middle rings: guide rings for wavy layers (Dec 2026)
+      var rl = (cg.rlift || []).map(Number);
+      if (rl.length === NR * NP) {
+        this._cageRL = [];
+        for (r = 1; r < NR - 1; r++) {
+          var rowL = rl.slice(r * NP, (r + 1) * NP);
+          if (rowL.some(function (v) { return Math.abs(v) > 1e-6; })) this._cageRL.push({ t: r / (NR - 1), v: rowL });
+        }
+        if (!this._cageRL.length) this._cageRL = null;
+      }
     }
+    // Wavy layers (Dec 2026, the isocurve technique from Garcia Cuevas & Pugliese's book): rings partway up the
+    // wall that rise and fall in waves; the printed layers pass through them, so they bunch and spread round the
+    // piece. Optional bulge: the wall swells out where a ring rises and in where it falls.
+    this.wl = null;
+    var wJ = Math.round(Number(spec.wl_rings) || 0), wN = Math.round(Number(spec.wl_waves) || 0);
+    var wR = Number(spec.wl_rise) || 0, wB = Number(spec.wl_bulge) || 0;
+    if (spec.wl_on && !this.stack && wJ >= 1 && wN >= 1 && (Math.abs(wR) > 1e-6 || Math.abs(wB) > 1e-6))
+      this.wl = { J: wJ, n: wN, rise: wR, bulge: wB, alt: !!spec.wl_alt, turn: (Number(spec.wl_turn) || 0) * Math.PI / 180 };
+  }
+  // wavy layers: ring j (1..J) at height share j/(J+1); its wave at angle a, from -1 to 1 (every other ring
+  // flipped when 'alt'). Between rings, and to 0 at the foot and the rim, a half-cosine blend (smooth, flat at each ring).
+  function halfcos(a, b, f) { return a + (b - a) * (1 - Math.cos(Math.PI * f)) / 2; }
+  Shape.prototype._wave = function (a, t) {
+    var w = this.wl, J = w.J, u = Math.max(0, Math.min(1, t)) * (J + 1), j = Math.min(J, Math.floor(u)), f = u - j;
+    var at = function (q) { return q < 1 || q > J ? 0 : Math.cos(w.n * (a - w.turn) + (w.alt && q % 2 === 0 ? Math.PI : 0)); };
+    return halfcos(at(j), at(j + 1), f);
+  };
+  // cage: how far the lifted middle-ring dots move the layers at angle a, height share t (0 at the foot and top ring)
+  Shape.prototype._cage_rlift = function (a, t) {
+    var R = this._cageRL, c = this.cage; if (!R) return 0;
+    var NR = c.NR, NP = c.NP, u = Math.max(0, Math.min(1, t)) * (NR - 1), r = Math.min(NR - 2, Math.floor(u)), f = u - r;
+    var s = a / (2 * Math.PI); s -= Math.floor(s);
+    var row = function (q) { for (var k = 0; k < R.length; k++) if (Math.abs(R[k].t * (NR - 1) - q) < 1e-6) return periodic_cr(R[k].v, s); return 0; };
+    return halfcos(row(r), row(r + 1), f);
+  };
+  // the guide rings handed to the printer engine (fired mm): one at each wavy ring and each cage ring with lifted
+  // dots (two closer than 8% of the height become one). Each is a height for every direction round the piece.
+  Shape.prototype.guides = function () {
+    var self = this, ts = [], k;
+    if (this.wl && Math.abs(this.wl.rise) > 1e-6) for (k = 1; k <= this.wl.J; k++) ts.push(k / (this.wl.J + 1));
+    if (this._cageRL) this._cageRL.forEach(function (g) { ts.push(g.t); });
+    if (!ts.length) return [];
+    ts.sort(function (a, b) { return a - b; });
+    var merged = [[ts[0]]];
+    for (k = 1; k < ts.length; k++) {
+      var last = merged[merged.length - 1];
+      if (ts[k] - last[last.length - 1] < 0.08) last.push(ts[k]); else merged.push([ts[k]]);
+    }
+    return merged.map(function (grp) {
+      var t = grp.reduce(function (a, b) { return a + b; }, 0) / grp.length;
+      return { t: t, dz: function (a) { return self.layer_lift(a, t); } };
+    });
+  };
+  // how far the layers are moved up (or down, negative) at angle a and height share t (fired mm)
+  Shape.prototype.layer_lift = function (a, t) {
+    var d = 0;
+    if (this.wl && Math.abs(this.wl.rise) > 1e-6) d += this.wl.rise * this._wave(a, t);
+    if (this._cageRL) d += this._cage_rlift(a, t);
+    return d;
+  };
+  // quick check of the wavy layers for the sliders and the cage: the steepest a guide ring climbs round the piece
+  // (degrees) and the thinnest layer as a share of the thickest (the engine prints the thickest at the layer height)
+  Shape.prototype.layer_stats = function (base) {
+    var G = this.guides(); if (!G.length) return null;
+    var Hb = this.Hb, z0 = base || 0, NA = 180, tilt = 0, us = [0], cols = [], m, j;
+    G.forEach(function (g) { us.push((g.t * Hb - z0) / (Hb - z0)); }); us.push(1);
+    var P = [];                                            // columns follow the outline (twist included), up to the real rim
+    for (m = 0; m < NA; m++) {
+      var i = Math.round(m / NA * this.n) % this.n, zk = [z0], pj = [];
+      G.forEach(function (g) { var q = this.point(i, g.t * Hb, false); pj.push(q); zk.push(g.t * Hb + g.dz(Math.atan2(q[1], q[0]))); }, this);
+      zk.push(this.rim(i)); cols.push(zk); P.push(pj);
+    }
+    for (j = 0; j < G.length; j++) for (m = 0; m < NA; m++) {
+      var p0 = P[m][j], p1 = P[(m + 1) % NA][j], run = hyp(p1[0] - p0[0], p1[1] - p0[1]);
+      if (run > 1e-9) tilt = Math.max(tilt, Math.atan(Math.abs(cols[(m + 1) % NA][j + 1] - cols[m][j + 1]) / run) * 180 / Math.PI);
+    }
+    tilt = Math.max(tilt, this.rim_tilt());
+    var lo = Infinity, hi = 0, ordered = true;
+    for (m = 0; m < NA; m++) {
+      for (j = 1; j < us.length; j++) if (cols[m][j] - cols[m][j - 1] < 2) ordered = false;
+      var ms = pchip_m(us, cols[m]);
+      for (var k = 0; k < 120; k++) {
+        var a1 = herm(us, cols[m], ms, k / 120), b1 = herm(us, cols[m], ms, (k + 1) / 120), sl = b1 - a1;
+        lo = Math.min(lo, sl); hi = Math.max(hi, sl);
+      }
+    }
+    return { tilt: tilt, thin: hi > 0 ? Math.max(0, lo / hi) : 0, ordered: ordered };
+  };
+  // monotone cubic (same rule as the engine's): slopes, then the value at u
+  function pchip_m(us, zs) {
+    var n = us.length, d = [], h = [], m = [], i;
+    for (i = 0; i < n - 1; i++) { h.push(us[i + 1] - us[i]); d.push((zs[i + 1] - zs[i]) / h[i]); }
+    if (n === 2) return [d[0], d[0]];
+    for (i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] <= 0) m[i] = 0;
+      else { var w1 = 2 * h[i] + h[i - 1], w2 = h[i] + 2 * h[i - 1]; m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]); }
+    }
+    var e0 = ((2 * h[0] + h[1]) * d[0] - h[0] * d[1]) / (h[0] + h[1]);
+    if (e0 * d[0] <= 0) e0 = 0; else if (d[0] * d[1] <= 0 && Math.abs(e0) > Math.abs(3 * d[0])) e0 = 3 * d[0];
+    var k = n - 2, e1 = ((2 * h[k] + h[k - 1]) * d[k] - h[k] * d[k - 1]) / (h[k] + h[k - 1]);
+    if (e1 * d[k] <= 0) e1 = 0; else if (d[k] * d[k - 1] <= 0 && Math.abs(e1) > Math.abs(3 * d[k])) e1 = 3 * d[k];
+    m[0] = e0; m[n - 1] = e1; return m;
+  }
+  function herm(us, zs, ms, u) {
+    var i = 0, n = us.length; while (i < n - 2 && u > us[i + 1]) i++;
+    var h = us[i + 1] - us[i], t = (u - us[i]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * zs[i] + (t3 - 2 * t2 + t) * h * ms[i] + (-2 * t3 + 3 * t2) * zs[i + 1] + (t3 - t2) * h * ms[i + 1];
   }
   // the cage's widening at outline point i, height share t
   Shape.prototype._cage_scale = function (i, t) {
@@ -3312,6 +3781,7 @@ var ClayShapes = (function () {
     var out = [];
     for (var r = 0; r < NR; r++) for (var p = 0; p < NP; p++) {
       var i = Math.round(p / NP * this.n) % this.n, z = r === NR - 1 ? this.rim(i) : r / (NR - 1) * this.Hb;
+      var rlv = this.spec.cage && this.spec.cage.rlift; if (r > 0 && r < NR - 1 && rlv && rlv.length === NR * NP) z += Number(rlv[r * NP + p]) || 0;
       var sm = this._smooth(i, z), q = this.point(i, z, false);
       out.push({ r: r, p: p, x: q[0] + sm[2] * 6, y: q[1] + sm[3] * 6, z: z, nx: sm[2], ny: sm[3], R: hyp(sm[0], sm[1]) });
     }
@@ -3397,11 +3867,16 @@ var ClayShapes = (function () {
         x += sm[2] * sc; y += sm[3] * sc;
       }
     }
+    if (this.wl && this.wl.bulge) {                          // wavy layers: the wall swells with the rings
+      var bq = hz > 0 ? this._quiet(Math.atan2(sm[1], sm[0]), z, hz) : 1, bv = this.wl.bulge * this._wave(Math.atan2(sm[1], sm[0]), z / this.Hb) * bq;
+      x += sm[2] * bv; y += sm[3] * bv;
+    }
     if (textured && this.layers.length) {
       var d = 0, f = 1;
       for (var li = 0; li < this.layers.length; li++) {
         var Ly = this.layers[li], Az = Ly.At === Ly.A ? Ly.A : Ly.A + (Ly.At - Ly.A) * Math.min(1, Math.max(0, z / this.Hb));
-        var v = pattern_value(Ly.kind, Az, Ly.R, Ly.P, i / this.n, z, Ly.seed, Ly.kind === 'CORAL' ? this._sharp(z) : 0);
+        var v = Ly.kind === 'IMAGE' ? Az * Ly.seed * this._img(i / this.n, z, Ly)
+          : pattern_value(Ly.kind, Az, Ly.R, Ly.P, i / this.n, z, Ly.seed, Ly.kind === 'CORAL' ? this._sharp(z) : 0);
         if (Ly.mask) v *= Math.max(0, Math.min(1, grid_sample(Ly.mask, i / this.n, z / this.Hb)));
         d += v;
       }
@@ -3415,6 +3890,28 @@ var ClayShapes = (function () {
     }
     if (hz > 0) { var dF = this.face(z) - (inset || 0); if (x > dF) x = dF; }     // the flat landing strip
     return [x, y];
+  };
+  // the picture's value (0-1) at s round the wall (0 = the front) and height z: bilinear, wrapping round, centred at
+  // the front and up the piece, flat outside the picture's band
+  Shape.prototype._img = function (s, z, Ly) {
+    var im = this.img; if (!im) return 0;
+    var wv = (z - this.Hb / 2) / Ly.P + 0.5;
+    if (wv <= 0 || wv >= 1) return 0;
+    // the picture keeps its proportions: if its width (height x w/h) is less than its share of the way round, it
+    // covers only that part, centred, and the rest is flat
+    if (Ly.cover === undefined) {
+      var circ = 2 * Math.PI * this.R0 * this.sx(Math.max(0, Math.min(1, 0.5)));
+      Ly.cover = Math.min(1, (Ly.P * im.w / im.h) / (circ / Ly.R));
+    }
+    var u = frac(Ly.R * s + 0.5);
+    if (Ly.cover < 1) { u = (u - 0.5) / Ly.cover + 0.5; if (u <= 0 || u >= 1) return 0; }
+    var x = u * im.w - 0.5, y = (1 - wv) * im.h - 0.5;
+    var x0 = Math.floor(x), y0 = Math.max(0, Math.min(im.h - 1, Math.floor(y))), y1 = Math.min(im.h - 1, y0 + 1), fx = x - x0, fy = Math.max(0, Math.min(1, y - y0));
+    var xa, xb, V = im.v, W = im.w;
+    if (Ly.cover < 1) { xa = Math.max(0, Math.min(W - 1, x0)); xb = Math.min(W - 1, xa + 1); fx = Math.max(0, Math.min(1, x - xa)); }
+    else { xa = ((x0 % W) + W) % W; xb = (xa + 1) % W; }
+    var top = V[y0 * W + xa] * (1 - fx) + V[y0 * W + xb] * fx, bot = V[y1 * W + xa] * (1 - fx) + V[y1 * W + xb] * fx;
+    return top * (1 - fy) + bot * fy;
   };
   Shape.prototype._sharp = function (z) {
     var c = this.coral_sharp;
@@ -3530,9 +4027,15 @@ var ClayShapes = (function () {
     };
   };
   Shape.prototype.clay_top = function (k) {
+    var self = this, G = this.guides();
+    if (G.length) {                                        // wavy layers: the top (flat or not) plus the guide rings
+      var tilted = this.plane || this.T || (this.waveN && this.waveD) || this.lift;
+      return { f: tilted ? function (x, y) { return self.top_z(x / k, y / k) * k; } : function () { return self.H * k; }, tilt: this.rim_tilt(),
+        guides: G.map(function (g) { return { f: function (x, y) { return (g.t * self.Hb + g.dz(Math.atan2(y, x))) * k; } }; }) };
+    }
     if (this.plane && !this.lift) { var P = this.plane; return [P[0] * k, P[1] * k, P[2] * k, P[3], P[4], P[5]]; }
     if (this.plane || this.T || (this.waveN && this.waveD) || this.lift) {
-      var self = this; return { f: function (x, y) { return self.top_z(x / k, y / k) * k; }, tilt: this.rim_tilt() };
+      return { f: function (x, y) { return self.top_z(x / k, y / k) * k; }, tilt: this.rim_tilt() };
     }
     return null;
   };
@@ -3637,7 +4140,7 @@ var ClayShapes = (function () {
   var CLAY_DEFAULTS = { shrink: 12, LayerH: 1, LineW: 3, Speed: 20, Mix: 0.85, BaseLayers: 3, MaxStep: TEACHER ? 45 : STUDENT_STEP,
     Spiral: true, fdm: 'WALLED', wall: 1.6, floor: 2, view: 'SHAPE', initials: '', adaptive: true, SkirtLaps: 2, FirstSpeed: 15, wall_gap: 70 };   // Dec 2026: 25 mm/s made the feed grind; two lines 85% apart didn't fuse
   var presetKey = 'ESPRESSO';
-  var ALL_PATTERNS = ['NONE', 'RIBS', 'SPIRAL', 'BANDS', 'BUBBLES', 'DIAMONDS', 'SCALLOPS', 'WEAVE', 'CORAL'];
+  var ALL_PATTERNS = ['NONE', 'RIBS', 'SPIRAL', 'BANDS', 'BUBBLES', 'DIAMONDS', 'SCALLOPS', 'WEAVE', 'CORAL', 'IMAGE'];
   // what students can change for each starting shape (ranges in finished mm)
   // Weave and Coral were added later and haven't been checked corner by corner like the others: the lean
   // check still blocks any combination that leans too far.
@@ -3667,11 +4170,21 @@ var ClayShapes = (function () {
     STACK: { width: [55, 90], height: [50, 100], aspect: 0.7, twist: [-30, 30], patterns: ['NONE', 'RIBS'], rims: ['FLAT'],
       depth: [0.5, 0.8], stack_clear: [1, 2.5], stack_depth: [6, 12] },
     ORNAMENT: { width: [60, 75], height: [62, 85], aspect: 1.05, lobes: [6, 10], lobe_depth: [0.06, 0.15], twist: [-60, 60],
-      patterns: ['NONE', 'RIBS'], rims: ['FLAT', 'TABS'], tab_h: [4, 10], depth: [0.5, 0.8] }
+      patterns: ['NONE', 'RIBS'], rims: ['FLAT', 'TABS'], tab_h: [4, 10], depth: [0.5, 0.8] },
+    PLATE: { width: [110, 140], height: [16, 30], aspect: 0.17, patterns: CUP_TEX, rims: ['FLAT', 'WAVE'], depth: [0.5, 0.8], fade_bottom: [4, 10], fade_top: [2, 10],
+      wave_n: [4, 10], wave_d: [2, 6] },
+    RINGDISH: { width: [65, 100], height: [15, 28], aspect: 0.2, patterns: CUP_TEX, rims: ['WAVE', 'FLAT'], depth: [0.5, 0.8], fade_bottom: [4, 10], fade_top: [2, 10],
+      wave_n: [4, 10], wave_d: [2, 6] },
+    WAVY: { width: [80, 110], height: [95, 140], aspect: 1.0, patterns: CUP_TEX, rims: ['FLAT', 'WAVE'], depth: [0.5, 1.0], wave_n: [2, 6], wave_d: [4, 10] },
+    BUDVASE: { width: [60, 85], height: [100, 160], aspect: 1.5, patterns: CUP_TEX, rims: ['FLAT', 'WAVE'], depth: [0.5, 1.0], wave_n: [2, 6], wave_d: [4, 10] },
+    PENCIL: { width: [65, 90], height: [80, 120], patterns: CUP_TEX, rims: ['FLAT', 'WAVE'], depth: [0.5, 1.0], fade_top: [8, 20], pitch_d: 18, wave_n: [2, 6], wave_d: [4, 10] }
   };
+  // My picture can go on any shape that takes a surface pattern (Dec 2026)
+  Object.keys(LIMITS).forEach(function (k) { var pl = LIMITS[k].patterns; if (pl && pl.length > 1 && pl.indexOf('IMAGE') < 0) pl.push('IMAGE'); });
   // freeform shaping and extra pattern layers: none of these are in the starting shapes, so a new shape starts clean
   var FREE_DEFAULTS = { oval: 0.75, depth_vary: false, depth_top: 1.0, pattern_where: 'ALL', pattern_mask: null, pattern_seed: 1, effects: [], sculpt: null,
-    cage_on: false, cage_rings: 4, cage_points: 8, cage: null };
+    cage_on: false, cage_rings: 4, cage_points: 8, cage: null, image: null, image_n: 1, image_h: 60, image_dir: 'OUT',
+    wl_on: false, wl_rings: 2, wl_waves: 4, wl_rise: 3, wl_alt: true, wl_turn: 0, wl_bulge: 0 };
   var HANDLE_DEFAULTS = { handle: false, handle_top: 14, handle_bot: 20, handle_reach: 30, handle_w: 14, handle_lines: 3, handle_n: 1, handle_batch: false, handle_pad: true };
   // can this piece take a handle? Students: the shapes marked in LIMITS. Teachers: any round piece that doesn't stack.
   function handleCount() { return state.handle_batch ? Math.max(1, Math.round(state.handle_n || 1)) : 1; }   // batches are opt-in
@@ -3693,6 +4206,7 @@ var ClayShapes = (function () {
     state = Object.assign({ length: 40, tip_width: 30, lobes: 6, lobe_depth: 0.12, tilt: 10, drop: 3, tab_h: 6, wave_n: 4, wave_d: 8, bead: 'STEADY', bead_amt: 25, bead_n: 16,
       stack: false, stack_clear: 1.5, stack_depth: 8 }, HANDLE_DEFAULTS, clone(FREE_DEFAULTS), p, keep);
     document.querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.preset === key); });
+    markMenus(key);
     applyLimits(); syncAll(); changed(true);
   }
 
@@ -3820,6 +4334,8 @@ var ClayShapes = (function () {
     else { if (brush.on && brush.target === 'cage') stopBrush(true); syncAll(); changed(); }
   });
   document.getElementById('sculptBtn').addEventListener('click', function () { if (brush.on && brush.target === 'sculpt') stopBrush(); else startBrush('sculpt'); });
+  document.getElementById('wlOn').addEventListener('change', function (e) { state.wl_on = e.target.checked; syncAll(); changed(); });
+  document.getElementById('wlAlt').addEventListener('change', function (e) { state.wl_alt = e.target.checked; changed(); });
   document.getElementById('cageBtn').addEventListener('click', function () { if (brush.on && brush.target === 'cage') stopBrush(); else startBrush('cage'); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.paintbtn'); if (!b) return;
@@ -3866,6 +4382,76 @@ var ClayShapes = (function () {
   }
   document.getElementById('pattern').addEventListener('change', function (e) {
     state.pattern = e.target.value; suggestSizes(state, state.pattern); applyLimits(); syncAll(); changed();
+    if (state.pattern === 'IMAGE' && !state.image) document.getElementById('imgFile').click();   // straight to choosing one
+  });
+  // ---------- My picture (Dec 2026): any picture becomes a relief on the wall ----------
+  // The picture is shrunk to at most IMG_MAX pixels, turned grey (dark = 1, white or see-through = 0), stretched so its
+  // darkest and lightest parts use the full depth, and softened a little so no edge asks for a step the clay can't make.
+  var IMG_MAX = 128;
+  function imageFromFile(file, done) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var sc = Math.min(1, IMG_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+      var w = Math.max(4, Math.round(img.naturalWidth * sc)), h = Math.max(4, Math.round(img.naturalHeight * sc));
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+      var px = g.getImageData(0, 0, w, h).data, v = new Float32Array(w * h), i;
+      for (i = 0; i < w * h; i++) v[i] = 1 - (0.299 * px[4 * i] + 0.587 * px[4 * i + 1] + 0.114 * px[4 * i + 2]) / 255;
+      var sorted = Array.prototype.slice.call(v).sort(function (a, b) { return a - b; });
+      var lo = sorted[Math.floor(0.02 * (sorted.length - 1))], hi = sorted[Math.floor(0.995 * (sorted.length - 1))];
+      if (hi - lo < 0.05) { lo = 0; hi = 1; }
+      for (i = 0; i < v.length; i++) v[i] = Math.max(0, Math.min(1, (v[i] - lo) / (hi - lo)));
+      for (var pass = 0; pass < 2; pass++) {                        // two light box blurs
+        var o = new Float32Array(w * h);
+        for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+          var acc = 0, n = 0;
+          for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+            var yy = y + dy; if (yy < 0 || yy >= h) continue;
+            acc += v[yy * w + ((x + dx + w) % w)]; n++;
+          }
+          o[y * w + x] = acc / n;
+        }
+        v = o;
+      }
+      var bin = ''; for (i = 0; i < v.length; i++) bin += String.fromCharCode(Math.round(v[i] * 255));
+      URL.revokeObjectURL(url);
+      done({ w: w, h: h, d: btoa(bin), name: String(file.name || '').slice(0, 40) });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); done(null); };
+    img.src = url;
+  }
+  function drawImgPrev() {
+    var cv = document.getElementById('imgPrev'), g = cv.getContext('2d'), im = state.image;
+    g.clearRect(0, 0, cv.width, cv.height);
+    if (!im) return;
+    var bin = atob(im.d), data = g.createImageData(im.w, im.h), out = state.image_dir === 'IN';
+    for (var i = 0; i < im.w * im.h; i++) {
+      var v = bin.charCodeAt(i), shade = out ? 235 - v * 0.55 : 235 - v * 0.55;
+      data.data[4 * i] = shade; data.data[4 * i + 1] = shade - 8; data.data[4 * i + 2] = shade - 20; data.data[4 * i + 3] = 255;
+    }
+    var tmp = document.createElement('canvas'); tmp.width = im.w; tmp.height = im.h; tmp.getContext('2d').putImageData(data, 0, 0);
+    var sc = Math.min(cv.width / im.w, cv.height / im.h);
+    g.imageSmoothingEnabled = true; g.drawImage(tmp, (cv.width - im.w * sc) / 2, (cv.height - im.h * sc) / 2, im.w * sc, im.h * sc);
+  }
+  // picture height that keeps its proportions round this piece, inside the piece's height
+  function fitImageHeight() {
+    var im = state.image; if (!im) return;
+    var round = Math.PI * (state.width || 80) * 0.9 / Math.max(1, state.image_n || 1);
+    state.image_h = Math.round(Math.max(10, Math.min((state.height || 80) - 12, round * im.h / im.w)));
+  }
+  document.getElementById('imgPick').addEventListener('click', function () { document.getElementById('imgFile').click(); });
+  document.getElementById('imgFile').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    imageFromFile(f, function (im) {
+      var info = document.getElementById('imgInfo');
+      if (!im) { info.textContent = 'That file couldn\u2019t be read as a picture. Try a PNG or JPEG.'; return; }
+      state.image = im; state.pattern = 'IMAGE'; fitImageHeight(); applyLimits(); syncAll(); changed();
+      info.textContent = (im.name ? im.name + ': ' : '') + 'the darker a part, the further it stands out (or presses in). White stays flat.';
+    });
+  });
+  document.querySelectorAll('#imgDir button').forEach(function (b) {
+    b.addEventListener('click', function () { state.image_dir = b.dataset.v; syncAll(); changed(); });
   });
   document.getElementById('initials').addEventListener('input', function (e) {
     var v = e.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
@@ -3873,7 +4459,19 @@ var ClayShapes = (function () {
     state.initials = v; changed();
   });
   document.getElementById('Spiral').addEventListener('change', function (e) { state.Spiral = e.target.checked; changed(); });
-  document.querySelectorAll('.chip').forEach(function (b) { b.addEventListener('click', function () { loadPreset(b.dataset.preset); }); });
+  document.querySelectorAll('.chip').forEach(function (b) { b.addEventListener('click', function () { loadPreset(b.dataset.preset); closeMenus(); }); });
+  // the shape menus: one open at a time, closed by a click anywhere else or Escape
+  function closeMenus(except) { document.querySelectorAll('.smenu').forEach(function (d) { if (d !== except) d.open = false; }); }
+  function markMenus(key) {
+    document.querySelectorAll('.smenu').forEach(function (d) {
+      var b = d.querySelector('[data-preset="' + key + '"]');
+      d.classList.toggle('on', !!b);
+      d.querySelector('.smenu-cur').textContent = b ? b.textContent : '';
+    });
+  }
+  document.querySelectorAll('.smenu').forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) closeMenus(d); }); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.smenu')) closeMenus(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenus(); });
 
   // ---------- profile table ----------
   var tbody = document.getElementById('profile');
@@ -4011,7 +4609,9 @@ var ClayShapes = (function () {
   function showHide() {
     function vis(sel, on) { document.querySelectorAll(sel).forEach(function (e) { e.style.display = on ? '' : 'none'; }); }
     vis('.only-star', state.outline === 'STAR'); vis('.only-spout', state.outline === 'TEARDROP');
-    vis('.only-tex', state.pattern !== 'NONE'); vis('.only-rep', state.pattern !== 'BANDS');
+    vis('.only-tex', state.pattern !== 'NONE'); vis('.only-rep', state.pattern !== 'BANDS' && state.pattern !== 'IMAGE'); vis('.only-img', state.pattern === 'IMAGE');
+    document.querySelectorAll('#imgDir button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === (state.image_dir || 'OUT')); });
+    if (state.pattern === 'IMAGE') drawImgPrev();
     var beadOK = beadsAllowed();
     document.querySelectorAll('#bead button').forEach(function (b) { setOff(b, beadOK.indexOf(b.dataset.v) < 0 ? beadWhy(b.dataset.v) : ''); });
     if (beadOK.indexOf(state.bead) < 0) { state.bead = 'STEADY'; document.querySelectorAll('#bead button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === 'STEADY'); }); }
@@ -4022,7 +4622,7 @@ var ClayShapes = (function () {
     vis('.only-fade', state.pattern !== 'NONE' || (state.effects || []).length > 0 || (state.bead && state.bead !== 'STEADY'));
     vis('.only-pitch', ['SPIRAL', 'BANDS', 'BUBBLES', 'DIAMONDS', 'WEAVE', 'CORAL'].indexOf(state.pattern) >= 0);
     vis('.only-oval', state.outline === 'OVAL'); vis('.only-vary', !!state.depth_vary); vis('.only-seed', state.pattern === 'CORAL');
-    vis('.only-paint', state.pattern_where === 'PAINT'); vis('.only-cage', !!state.cage_on);
+    vis('.only-paint', state.pattern_where === 'PAINT'); vis('.only-cage', !!state.cage_on); vis('.only-wl', !!state.wl_on);
     vis('.only-free', !state.stack); vis('.no-free', !!state.stack);
     var addB = document.getElementById('addEffect'), eff = (state.effects || []).length;
     addB.disabled = eff >= maxEffects();
@@ -4048,6 +4648,8 @@ var ClayShapes = (function () {
     document.getElementById('handlePad').checked = state.handle_pad !== false;
     document.getElementById('initials').value = state.initials || '';
     document.getElementById('cageOn').checked = !!state.cage_on;
+    document.getElementById('wlOn').checked = !!state.wl_on;
+    document.getElementById('wlAlt').checked = state.wl_alt !== false;
     renderEffects();
     drawProfile();
   }
@@ -4319,9 +4921,42 @@ var ClayShapes = (function () {
       ['Extrusion', 'E ' + g.eTotal.toFixed(0) + ' in total'],
       ['Push rate', 'typical ' + g.pushMed.toFixed(1) + ' E/s, busiest 5% ' + g.pushPeak.toFixed(1) + ' E/s']];
     document.getElementById('gvStats').innerHTML = rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('');
+    showMade(text, name);
     document.getElementById('gview').hidden = false;
     syncAll(); setPath(g); applyView(); drawGChart(g);
   }
+  // which Clay Studio made the file, whether it is older than this page, and what can be done about it (Dec 2026)
+  var gvFile = null;
+  function showMade(text, name) {
+    var head = text.slice(0, 6000), m = /; made with: Clay Studio ([0-9.]+[a-z]?)/.exec(head), rec = designFromText(text);
+    var upd = /; updated [^\n]* by Clay Studio ([0-9.]+[a-z]?)/.exec(head), ver = m ? m[1] : null, el = document.getElementById('gvMadeText');
+    gvFile = { text: text, name: name, rec: rec };
+    document.getElementById('gvOpen').hidden = !rec;
+    document.getElementById('gvUpdate').hidden = !(ver && !rec && !(upd && upd[1] >= APP_VERSION));
+    document.getElementById('gvUpdNote').hidden = true;
+    if (!ver) { el.textContent = 'Not made with Clay Studio, so it can\u2019t be opened as a design or updated here.'; return; }
+    var older = ver < APP_VERSION, msg = 'Made with Clay Studio ' + ver + (older ? ', older than this page (' + APP_VERSION + ').' : ', the same version as this page.');
+    if (rec) msg += ' Its design is inside: Open this design to change it' + (older ? ', then save the print file again to get everything this version adds.' : ' and save it again.');
+    else if (upd && upd[1] >= APP_VERSION) msg += ' Already updated with Clay Studio ' + upd[1] + '.';
+    else if (older) msg += ' It was saved before designs were kept inside print files, so it can\u2019t be reopened as a design, but Update this print file brings the file itself up to date as far as that can be done.';
+    el.innerHTML = older ? '<span class="warn">' + msg.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>' : msg.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  }
+  document.getElementById('gvOpen').addEventListener('click', function () {
+    if (!gvFile || !gvFile.rec) return;
+    var f = gvFile; closeGview(); openDesignRec(f.rec, f.name);
+  });
+  document.getElementById('gvUpdate').addEventListener('click', function () {
+    if (!gvFile) return;
+    var st = stampNow(), r = C.updatePrintFile(gvFile.text, st.text, APP_VERSION), note = document.getElementById('gvUpdNote');
+    note.hidden = false;
+    if (!r.changed) { note.textContent = 'Nothing to update: this file already prints the way this version would.'; return; }
+    var g2 = parseGcode(r.text, gvFile.name), base = gvFile.name.replace(/\.(gcode|gco|g|txt)$/i, '').replace(/_\d+min$/i, '') + '_updated';
+    var name = base + (g2.ok ? minTag(g2.time / 60) : '');
+    download(name + '.gcode', r.text.replace(/\n*$/, '\n'), 'text/plain');
+    note.textContent = 'Saved ' + name + '.gcode: ' + r.notes.join('; ') + '. Crisper coral, full-depth patterns with two-line walls, the wider handle strip ' +
+      'with its thicker wall and the new initials come from the design, which isn\u2019t in this file: rebuild the piece in Clay Studio for those.';
+    document.getElementById('gvUpdate').hidden = true;
+  });
   function closeGview() {
     if (!gview) return;
     gview = null; document.getElementById('gview').hidden = true;
@@ -4362,6 +4997,61 @@ var ClayShapes = (function () {
     e.target.value = '';
   });
   document.getElementById('gvBack').addEventListener('click', closeGview);
+
+  // ---------- barrel plan (Dec 2026): several print files, how much clay, how many barrels, what order ----------
+  var planList = [];
+  var ML_PER_E = Math.PI * 1.75 * 1.75 / 4 / 1000;      // Clay Studio files: E counts 1.75 mm filament, so E x area = clay
+  function planAdd(files) {
+    var todo = files.length;
+    if (!todo) return;
+    Array.prototype.forEach.call(files, function (file) {
+      var rd = new FileReader();
+      rd.onload = function () {
+        var text = String(rd.result), g = parseGcode(text, file.name), m = /; made with: Clay Studio ([0-9.]+[a-z]?)/.exec(text.slice(0, 6000));
+        var upd = /; updated [^\n]* by Clay Studio ([0-9.]+[a-z]?)/.exec(text.slice(0, 6000));
+        if (g.ok) {
+          planList = planList.filter(function (q) { return q.name !== file.name; });
+          planList.push({ name: file.name, ml: g.eTotal * ML_PER_E, h: g.size[2], min: g.time / 60, ver: m ? m[1] : null,
+            older: !!(m && m[1] < APP_VERSION && !(upd && upd[1] >= APP_VERSION)) });
+        }
+        if (--todo === 0) planShow();
+      };
+      rd.readAsText(file);
+    });
+  }
+  function planShow() {
+    // as few barrels as possible (biggest pieces placed first, each into the first barrel with room), then each barrel
+    // printed smallest to tallest, and the barrels in order of their tallest piece
+    var cap = BARREL_ML, list = planList.slice(), barrels = [];
+    list.slice().sort(function (a, b) { return b.ml - a.ml; }).forEach(function (q) {
+      var bq = null;
+      for (var i = 0; i < barrels.length; i++) if (barrels[i].ml + q.ml <= cap) { bq = barrels[i]; break; }
+      if (!bq) { bq = { ml: 0, min: 0, items: [] }; barrels.push(bq); }
+      bq.items.push(q); bq.ml += q.ml; bq.min += q.min;
+    });
+    var byH = function (a, b) { return a.h - b.h || a.ml - b.ml; };
+    barrels.forEach(function (bq) { bq.items.sort(byH); bq.top = bq.items[bq.items.length - 1].h; });
+    barrels.sort(function (a, b) { return a.top - b.top; });
+    var esc2 = function (t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }, rows = ['<tr><th></th><th>Print file</th><th>Height</th><th>Clay</th><th>Time</th></tr>'], n = 0;
+    barrels.forEach(function (bq, bi) {
+      rows.push('<tr class="barrel"><td colspan="5">Barrel ' + (bi + 1) + ': ' + Math.round(bq.ml) + ' of ' + cap + ' ml' +
+        (bq.ml > cap ? ' <span class="warn">more than one barrel: this piece needs a refill partway</span>' : '') + ', about ' + Math.round(bq.min) + ' min of printing</td></tr>');
+      bq.items.forEach(function (q) {
+        rows.push('<tr><td>' + (++n) + '</td><td class="fname">' + esc2(q.name) + (q.older ? ' <span class="warn">older (' + esc2(q.ver) + ')</span>' : '') +
+          '</td><td>' + Math.round(q.h) + ' mm</td><td>' + Math.round(q.ml) + ' ml</td><td>' + Math.round(q.min) + ' min</td></tr>');
+      });
+    });
+    var tot = list.reduce(function (a, q) { return a + q.ml; }, 0), tmin = list.reduce(function (a, q) { return a + q.min; }, 0);
+    document.getElementById('planTable').innerHTML = rows.join('');
+    document.getElementById('planCap').textContent = cap;
+    document.getElementById('planSum').textContent = list.length + ' print file' + (list.length === 1 ? '' : 's') + ': ' + Math.round(tot) + ' ml of clay in all, ' +
+      barrels.length + ' barrel' + (barrels.length === 1 ? '' : 's') + ', about ' + (tmin >= 90 ? (tmin / 60).toFixed(1) + ' hours' : Math.round(tmin) + ' min') + ' of printing.';
+    document.getElementById('planView').hidden = false;
+  }
+  document.getElementById('planBtn').addEventListener('click', function () { planList = []; document.getElementById('planFiles').click(); });
+  document.getElementById('planMore').addEventListener('click', function () { document.getElementById('planFiles').click(); });
+  document.getElementById('planFiles').addEventListener('change', function (e) { var fs = e.target.files; if (fs && fs.length) planAdd(Array.prototype.slice.call(fs)); e.target.value = ''; });
+  document.getElementById('planClose').addEventListener('click', function () { document.getElementById('planView').hidden = true; planList = []; });
 
   // ---------- watch it print ----------
   var anim = { times: [], layers: [], ends: [], total: 0, nLayers: 0, playing: false, frac: 1, last: 0, seconds: 20 };
@@ -4465,7 +5155,7 @@ var ClayShapes = (function () {
   function maxEffects() { return TEACHER ? 3 : 2; }
   function allowedKinds() {
     var L = LIMITS[presetKey] || {};
-    return (TEACHER ? ALL_PATTERNS : (L.patterns || ALL_PATTERNS)).filter(function (k) { return k !== 'NONE'; });
+    return (TEACHER ? ALL_PATTERNS : (L.patterns || ALL_PATTERNS)).filter(function (k) { return k !== 'NONE' && k !== 'IMAGE'; });   // a picture is the main pattern only
   }
   document.getElementById('addEffect').addEventListener('click', function () {
     if ((state.effects || []).length >= maxEffects()) return;
@@ -4547,7 +5237,7 @@ var ClayShapes = (function () {
   var curShape = null, curK = 1, ctrl0 = null, cursor = null, cageGroup = null, cageHandles = [], cageDrag = null;
   function sculptLim() { return TEACHER ? 12 : 5; }                 // fired mm in or out
   function cageLim() { return TEACHER ? { lo: 0.5, hi: 1.6, dn: -30, up: 30 } : { lo: 0.8, hi: 1.25, dn: -12, up: 8 }; }
-  var BRUSH_TOOLS = { sculpt: [['OUT', 'Bulge out'], ['IN', 'Press in'], ['SMOOTH', 'Smooth']], mask: [['PAINT', 'Paint'], ['ERASE', 'Erase']], cage: [] };
+  var BRUSH_TOOLS = { sculpt: [['OUT', 'Bulge out'], ['IN', 'Press in'], ['SMOOTH', 'Smooth']], mask: [['PAINT', 'Paint'], ['ERASE', 'Erase']], cage: [['WIDEN', 'Widen and pinch'], ['LIFT', 'Lift layers']] };
   function maskRef(target) {
     if (target === 'mask:base') return { get: function () { return state.pattern_mask; }, set: function (v) { state.pattern_mask = v; }, name: 'the main pattern' };
     var k = Number(target.split(':')[1]), e = (state.effects || [])[k];
@@ -4596,7 +5286,7 @@ var ClayShapes = (function () {
     document.getElementById('bbHintShort').textContent = brush.kind === 'cage' ? 'Drag a dot. Two fingers turn the piece.' : 'One finger brushes. Two fingers turn the piece.';
     var turn = 'Turn the piece with the right mouse button or two fingers.';
     document.getElementById('bbHint').textContent = brush.kind === 'cage'
-      ? 'Drag a dot out or in to bulge or pinch the wall. Dots on the top ring also go up and down. If a dot faces you straight on, turn the piece so you see it from the side. ' + turn
+      ? 'Widen and pinch: drag a dot out or in to bulge or pinch the wall (dots on the top ring also go up and down). Lift layers: drag a dot up or down, and the clay layers rise or drop there (on the top ring, the rim does). If a dot faces you straight on, turn the piece so you see it from the side. ' + turn
       : (brush.kind === 'sculpt' ? 'Brush over the piece. The smallest brush is 6 mm, about two clay lines: finer dents can\u2019t print. ' + turn
         : 'Brush over the piece where the pattern should go. Painted areas show in blue. ' + turn);
     bar.hidden = false; view.classList.add('brushing'); document.body.classList.add('brushing');
@@ -4767,7 +5457,17 @@ var ClayShapes = (function () {
       sc.push(Math.round(v * 1000) / 1000);
     }
     for (p = 0; p < NP; p++) lf.push(c && c.lift ? Math.round(periodicCR(c.lift, p / NP) * 10) / 10 : 0);
-    state.cage = { rings: NR, points: NP, scale: sc, lift: lf };
+    var rl = [];                       // lifted middle-ring dots: carried over the same way; foot and top ring stay 0
+    for (r = 0; r < NR; r++) for (p = 0; p < NP; p++) {
+      var w = 0;
+      if (r > 0 && r < NR - 1 && c && c.rlift && c.rlift.length === c.rings * c.points) {
+        var t2 = r / (NR - 1) * (c.rings - 1), q0 = Math.min(c.rings - 2, Math.floor(t2)), f2 = t2 - q0;
+        var a2 = periodicCR(c.rlift.slice(q0 * c.points, (q0 + 1) * c.points), p / NP), b2 = periodicCR(c.rlift.slice((q0 + 1) * c.points, (q0 + 2) * c.points), p / NP);
+        w = Math.round((a2 + f2 * (b2 - a2)) * 10) / 10;
+      }
+      rl.push(w);
+    }
+    state.cage = { rings: NR, points: NP, scale: sc, lift: lf, rlift: rl };
   }
   function drawCage(sh) {
     if (cageGroup) { scene.remove(cageGroup); cageGroup.traverse(function (o) { if (o.geometry) o.geometry.dispose(); }); cageGroup = null; }
@@ -4813,7 +5513,11 @@ var ClayShapes = (function () {
     else if (brush.mirror) { var mp = (c.points - h.p) % c.points; if (mp !== h.p) ps.push(mp); }
     cageDrag = { idx: idx, x0: e.clientX, y0: e.clientY, sr: [a[0] - s0[0], a[1] - s0[1]], su: [b[0] - s0[0], b[1] - s0[1]],
       scale0: c.scale.slice(), lift0: c.lift.slice(), R: Math.max(5, h.R), top: h.r === c.rings - 1, p: h.p, r: h.r, ps: ps };
+    if (!c.rlift || c.rlift.length !== c.rings * c.points) { c.rlift = []; for (q = 0; q < c.rings * c.points; q++) c.rlift.push(0); }
+    cageDrag.rlift0 = c.rlift.slice(); cageDrag.liftMode = brush.tool === 'LIFT';
+    if (cageDrag.liftMode && h.r === 0) { cageDrag = null; view.classList.remove('dragging-dot'); return; }   // the foot stays on the plate
     if (cageDrag.top) cageDrag.tPrev = new S.Shape(spec(), 160).rim_tilt();
+    if (cageDrag.liftMode && !cageDrag.top) cageDrag.lPrev = layerCheck(new S.Shape(spec(), 160));
     cvs.setPointerCapture(e.pointerId);
     drawCage(curShape);
   }
@@ -4821,6 +5525,25 @@ var ClayShapes = (function () {
     var d = cageDrag, dx = e.clientX - d.x0, dy = e.clientY - d.y0, sr = d.sr, su = d.su, A, B = 0, lim = cageLim(), c = state.cage;
     var lr = Math.hypot(sr[0], sr[1]), lu = Math.hypot(su[0], su[1]);
     function proj(v) { var l2 = v[0] * v[0] + v[1] * v[1]; return l2 > 1e-9 ? (dx * v[0] + dy * v[1]) / l2 : 0; }
+    if (d.liftMode) {                 // Lift layers: up and down only
+      B = proj(su);
+      var keepR = c.rlift.slice(), keepL2 = c.lift.slice(), ci2 = document.getElementById('cageInfo');
+      d.ps.forEach(function (p) {
+        if (d.top) c.lift[p] = Math.round(Math.min(lim.up, Math.max(lim.dn, d.lift0[p] + B)) * 10) / 10;
+        else { var j2 = d.r * c.points + p; c.rlift[j2] = Math.round(Math.min(lim.up, Math.max(lim.dn, d.rlift0[j2] + B)) * 10) / 10; }
+      });
+      var shL = new S.Shape(spec(), 160);
+      if (d.top) {
+        var tt = shL.rim_tilt();
+        if (tt > (TEACHER ? RIM_REFUSE : RIM_STUDENT_CAP) && tt > d.tPrev + 0.05) { c.lift = keepL2; if (ci2) ci2.textContent = 'That\u2019s as steep as the rim can climb here. Spread the rise over more dots, or lift the dots next to it too.'; return; }
+        d.tPrev = tt;
+      } else {
+        var lc = layerCheck(shL);
+        if (lc.bad && lc.score > d.lPrev.score + 1e-6) { c.rlift = keepR; if (ci2) ci2.textContent = lc.bad; return; }
+        d.lPrev = lc;
+      }
+      requestFast(); return;
+    }
     if (d.top) {                       // top ring: out/in and up/down together
       var det = sr[0] * su[1] - sr[1] * su[0];
       if (Math.abs(det) > 0.2 * lr * lu) { A = (dx * su[1] - dy * su[0]) / det; B = (sr[0] * dy - sr[1] * dx) / det; }
@@ -4854,7 +5577,8 @@ var ClayShapes = (function () {
     if (ci) {
       var lim = cageLim();
       ci.textContent = !state.cage_on ? '' : (sh.lift ? 'The rim now runs from ' + Math.round(Math.min.apply(null, rimHeights(sh))) + ' to ' + Math.round(sh.H) + ' mm high, after firing. ' : '') +
-        'Dots can widen the wall from ' + Math.round(lim.lo * 100) + '% to ' + Math.round(lim.hi * 100) + '%, and move the rim ' + (-lim.dn) + ' mm down or ' + lim.up + ' mm up.';
+        'Dots can widen the wall from ' + Math.round(lim.lo * 100) + '% to ' + Math.round(lim.hi * 100) + '%, and move the rim (or, with Lift layers, the layers at that dot) ' + (-lim.dn) + ' mm down or ' + lim.up + ' mm up.' +
+        (sh._cageRL ? ' Lifted dots are tilting the layers: see them with Nozzle path or Both.' : '');
     }
   }
   function rimHeights(sh) { var o = []; for (var i = 0; i < sh.n; i += 4) o.push(sh.rim(i)); return o; }
@@ -4888,10 +5612,12 @@ var ClayShapes = (function () {
       // Clay Studio extras (not in the Grasshopper files)
       oval: state.oval, pattern_seed: state.pattern_seed, pattern_where: state.pattern_where,
       pattern_mask: state.pattern_where === 'PAINT' ? state.pattern_mask : null,
+      image: state.pattern === 'IMAGE' ? state.image : null, image_n: state.image_n, image_h: state.image_h, image_dir: state.image_dir,
       effects: (state.effects || []).map(function (e) {
         return { kind: e.kind, depth: e.depth * pf, depth_top: e.vary ? e.depth_top * pf : null, repeats: e.repeats, pitch: e.pitch, seed: e.seed, where: e.where, mask: e.where === 'PAINT' ? e.mask : null };
       }),
-      sculpt: state.sculpt, cage: state.cage_on ? state.cage : null };
+      sculpt: state.sculpt, cage: state.cage_on ? state.cage : null,
+      wl_on: !!state.wl_on, wl_rings: state.wl_rings, wl_waves: state.wl_waves, wl_rise: state.wl_rise, wl_alt: !!state.wl_alt, wl_turn: state.wl_turn, wl_bulge: state.wl_bulge };
     sp.coral_sharp = coralFit(pf === 1 ? sp : spec(1)).sharp;   // the inner line's coral keeps the piece's sharpness
     return sp;
   }
@@ -5030,6 +5756,7 @@ var ClayShapes = (function () {
     presetKey = o.p; state = Object.assign(clone(FREE_DEFAULTS), o.s); state.view = view; selDot = -1;
     if (brush.on) { brush.grid = null; if (!brushTargetOK()) stopBrush(true); }
     document.querySelectorAll('.chip').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.preset === presetKey); });
+    markMenus(presetKey);
     applyLimits(); syncAll(); changed(true); updDotBtn();
     restoring = false;
   }
@@ -5057,6 +5784,7 @@ var ClayShapes = (function () {
     pattern: ['pattern', 'depth', 'repeats', 'pitch', 'fade_top', 'fade_bottom', 'pattern_where', 'pattern_mask', 'pattern_seed', 'effects'],
     sculpt: ['sculpt'],
     cage: ['cage', 'cage_rings', 'cage_points'],
+    wl: ['wl_on', 'wl_rings', 'wl_waves', 'wl_rise', 'wl_alt', 'wl_turn', 'wl_bulge'],
     rim: ['rim', 'tilt', 'drop', 'tab_h', 'wave_n', 'wave_d'],
     bead: ['bead', 'bead_amt', 'bead_n'],
     stack: ['stack_clear', 'stack_depth'],
@@ -5153,6 +5881,42 @@ var ClayShapes = (function () {
   // just short of it, worked out from the rim as it is now (a narrow rim, or more waves, makes the same dip
   // steeper), and anything over it is blocked.
   var RIM_REFUSE = 60, RIM_STUDENT = 38, RIM_STUDENT_CAP = 37.5;
+  // Wavy layers (Dec 2026): the same 38 degree limit for how steeply a layer climbs round the piece, and no layer
+  // thinner than 0.45 of the layer height for students (the engine smears below about 0.4 mm and blocks that for students).
+  // Teachers: only rings that cross or come within 2 layers of each other are stopped, by the engine.
+  var WL_THIN = 0.45;
+  function layerCheck(sh) {
+    var st = sh.layer_stats((state.BaseLayers || 3) * (state.LayerH || 1) / k());
+    if (!st) return { score: 0, bad: '' };
+    var over = Math.max(0, st.tilt - (TEACHER ? RIM_REFUSE : RIM_STUDENT_CAP - 1)) + (TEACHER ? 0 : Math.max(0, WL_THIN - st.thin) * 100) + (st.ordered ? 0 : 1000);
+    return { score: over, st: st, bad: !over ? '' : (!st.ordered ? 'The layers would cross or come too close there. Move the dot back a little.'
+      : (st.tilt > (TEACHER ? RIM_REFUSE : RIM_STUDENT_CAP) ? 'That\u2019s as steeply as the layers can climb here. Lift the dots next to it too, or use fewer, gentler changes.'
+        : 'That would make some layers too thin to print. Lift the dots next to it too, or move them less.')) };
+  }
+  // students: the Rise and fall slider stops where the layers would get too steep or too thin, worked out for the piece as it is
+  function capWavy(sh) {
+    var el = document.getElementById('wlCap'); el.hidden = true;
+    if (!state.wl_on) return sh;
+    var top = TEACHER ? 15 : 8, v = Number(state.wl_rise) || 0;
+    var ok = function (r) { var sp = spec(); sp.wl_rise = r; return layerCheck(new S.Shape(sp, 160)).score === 0; };
+    var cap = top;
+    if (!ok(top)) { var lo = 0, hi = top; for (var it = 0; it < 7; it++) { var mid = (lo + hi) / 2; if (ok(mid)) lo = mid; else hi = mid; } cap = Math.floor(lo * 2) / 2; }
+    setRange('wl_rise', 0, Math.max(0.5, cap));
+    if (v > cap) { state.wl_rise = cap; numEls.wl_rise[0].value = cap; numEls.wl_rise[1].value = cap; sh = new S.Shape(spec(), 320); }
+    if (cap < top) {
+      el.hidden = false;
+      el.textContent = 'Rings can rise and fall up to ' + cap + ' mm on this piece. Any more and the layers would climb too steeply or get too thin. For more, use fewer waves or fewer rings, or make the piece taller.';
+    }
+    return sh;
+  }
+  function wavyInfo(sh) {
+    var el = document.getElementById('wlInfo'); if (!el) return;
+    if (!state.wl_on) { el.textContent = ''; return; }
+    var st = sh.layer_stats((state.BaseLayers || 3) * (state.LayerH || 1) / k()), LH = state.LayerH || 1;
+    el.textContent = !st ? (state.wl_bulge ? 'Only the bulge is on: the layers stay flat. Add some rise and fall to tilt them.' : 'Set some rise and fall to tilt the layers.')
+      : 'Layers from about ' + (Math.max(0.1, st.thin * LH)).toFixed(1) + ' to ' + LH + ' mm thick, climbing up to about ' + Math.round(st.tilt) +
+        '\u00b0. Thinner layers mean more of them, so the print takes longer.';
+  }
   function capRim(sh) {
     var wc = document.getElementById('waveCap'), tc = document.getElementById('tabCap');
     wc.hidden = tc.hidden = true;
@@ -5182,7 +5946,7 @@ var ClayShapes = (function () {
   function preview(fast) {
     try {
       var sh = new S.Shape(spec(), 320), K = k();
-      if (!fast) sh = capRim(sh);
+      if (!fast) { sh = capRim(sh); sh = capWavy(sh); }
       repMax = 60;
       if (!fast && !TEACHER && (state.pattern !== 'NONE' || (state.effects || []).length)) {          // each repeat needs at least 10 mm of wall at the narrowest point
         var per = Infinity;
@@ -5214,7 +5978,7 @@ var ClayShapes = (function () {
       setPiece(skin, fast || brush.on);       // while brushing, don't re-centre the piece under the brush
       setInner(sh, K);                         // the inside of the wall, as thick as it will print
       setHandle(sh.handle ? sh.handle_mesh(K) : null);
-      curShape = sh; curK = K; drawCage(sh); freeInfo(sh);
+      curShape = sh; curK = K; drawCage(sh); freeInfo(sh); wavyInfo(sh);
       if (dragging < 0 && !fast) drawSilhouette();
       var f = function (v) { return Math.round(v); };
       var si = document.getElementById('stackInfo');
@@ -5247,6 +6011,8 @@ var ClayShapes = (function () {
       lastKey = key;
       if (lastRes.ok && sh.stack && !sh.stack.ok) (lastRes.warnings = lastRes.warnings || []).push('STACK: shoulder too narrow');
       if (lastRes.ok && !TEACHER && steep > RIM_STUDENT) (lastRes.warnings = lastRes.warnings || []).push('RIM: ' + Math.round(steep));
+      var lt = /WAVY LAYERS: .*layers tilt up to (\d+) deg/.exec(String(lastRes.info));
+      if (lastRes.ok && !TEACHER && lt && +lt[1] > RIM_STUDENT) (lastRes.warnings = lastRes.warnings || []).push('LAYERS: ' + lt[1]);
       var pfit = patternFit();
       if (lastRes.ok && pfit.f < 1)            // smooth inner line with deep patterns: the inside follows part of them
         lastRes.info += '\nSmooth inner line: the patterns are ' + pfit.printed.toFixed(1) + ' mm deep (printed), more than the ' + pfit.max.toFixed(2) +
@@ -5352,7 +6118,7 @@ var ClayShapes = (function () {
   function overBarrel(res) { return !!res && res.ok && (res.clay_ml || 0) > BARREL_ML; }
   function blocked(res) {
     if (TEACHER || !res || !res.ok) return false;
-    return overBarrel(res) || (res.warnings || []).some(function (w) { return /^(Steep overhang|OFF THE BED|TOO TALL|Non-planar top: thinnest|STACK:|RIM:)/.test(w); });
+    return overBarrel(res) || (res.warnings || []).some(function (w) { return /^(Steep overhang|OFF THE BED|TOO TALL|Non-planar top: thinnest|Wavy layers: thinnest|STACK:|RIM:|LAYERS:)/.test(w); });
   }
   function drawBottom(res) {
     var cv = document.getElementById('bottom'), dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -5397,6 +6163,12 @@ var ClayShapes = (function () {
         '\u00b0, where the nozzle starts to rub. Use fewer high points, a smaller dip or shorter tabs, less twist, or make the top wider.';
     if ((m = /^Top tilts up to (\d+)/.exec(w)))
       return 'The rim climbs steeply in places (about ' + m[1] + '\u00b0 at its steepest). The printer can build it, but watch that the nozzle doesn\u2019t brush the high side as it goes round.';
+    if ((m = /^LAYERS: (\d+)/.exec(w)))
+      return 'The wavy layers climb too steeply for a student print: about ' + m[1] + '\u00b0 at their steepest, and the most is ' + RIM_STUDENT +
+        '\u00b0, where the nozzle starts to rub. Use less rise and fall, fewer waves, or fewer rings.';
+    if ((m = /^Layers tilt up to (\d+)/.exec(w)))
+      return 'The wavy layers climb steeply in places (about ' + m[1] + '\u00b0). The printer can build them, but watch that the nozzle doesn\u2019t brush the clay as it goes round.';
+    if (/^Wavy layers: thinnest/.test(w)) return 'Some wavy layers are too thin for the clay (under about 0.4 mm), so they would smear. Use less rise and fall, or fewer rings or waves.';
     if (/^Non-planar top: thinnest/.test(w)) return 'The rim slopes too steeply for the printer to build smoothly. Use a gentler slope.';
     if (/^Very small piece/.test(w)) return 'This is very small: details narrower than the 3 mm clay line will disappear.';
     return w;
@@ -5432,7 +6204,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.12.11c';
+  var APP_VERSION = '2026.12.11f';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),
@@ -5469,32 +6241,117 @@ var ClayShapes = (function () {
     if (state.slab) out.splice(i < out.length ? i + 2 : 2, 0, '; PRINT ONTO A SLAB: no base in this file. Touch off Z on top of the slab before starting.');
     else if (state.base_weave) out.splice(i < out.length ? i + 2 : 2, 0, '; BASE: woven (test) - the middle base layer is straight lines crossing the rings');
     if (state.two_lines) out.splice(i < out.length ? i + 2 : 2, 0, '; WALLS: two lines ' + Math.round(wallGap() * 100) + '% of a line apart (about ' + ((state.LineW || 3) * (1 + wallGap())).toFixed(1) + ' mm thick)' + (state.smooth_inner ? ', smooth inner line' : ''));
+    out.splice(i < out.length ? i + 2 : 2, 0, '; design: inside this file (Open design rebuilds it, ready to change and save again)');
+    return out.concat(designBlock(st));
+  }
+  // Dec 2026: every print file carries its design at the end, as comment lines the printer skips (base64 of the
+  // same record a design file holds, in short lines so no printer firmware chokes on them). Open design reads it
+  // back, so any print file can be reopened, changed and saved again with the newest Clay Studio.
+  var DESIGN_BEGIN = '; CLAY STUDIO DESIGN v1 begin', DESIGN_END = '; CLAY STUDIO DESIGN v1 end', DESIGN_LINE = '; CSD ';
+  function designRecord(st) {
+    var o = JSON.parse(snap());
+    return { app: 'Clay Studio', format: 1, version: APP_VERSION, saved: st.text, preset: o.p, design: o.s };
+  }
+  function b64enc(str) {
+    var bytes = new TextEncoder().encode(str), bin = '', i;
+    for (i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+    return btoa(bin);
+  }
+  function b64dec(b64) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function designBlock(st) {
+    var b = b64enc(JSON.stringify(designRecord(st))), out = [DESIGN_BEGIN + ' (the printer ignores these lines)'];
+    for (var i = 0; i < b.length; i += 72) out.push(DESIGN_LINE + b.slice(i, i + 72));
+    out.push(DESIGN_END);
     return out;
+  }
+  // the design record inside a design file (.json) or a print file (.gcode); null if there isn't one
+  function designFromText(text) {
+    var rec = null;
+    try { rec = JSON.parse(text); } catch (err) { rec = null; }
+    if (!rec) {
+      var a = text.indexOf(DESIGN_BEGIN), b = a < 0 ? -1 : text.indexOf(DESIGN_END, a);
+      if (b > a) {
+        var b64 = text.slice(a, b).split('\n').filter(function (l) { return l.indexOf(DESIGN_LINE) === 0; })
+          .map(function (l) { return l.slice(DESIGN_LINE.length).trim(); }).join('');
+        try { rec = JSON.parse(b64dec(b64)); } catch (err2) { rec = null; }
+      }
+    }
+    return rec && rec.app === 'Clay Studio' && rec.design && S.PRESETS[rec.preset] && rec.design.profile ? rec : null;
+  }
+  // ---------- recent designs (Dec 2026): the last 12 saved in this browser, with a small picture each ----------
+  var RECENT_KEY = 'clayStudio.recent.v1', RECENT_MAX = 12;
+  function recentLoad() { try { var a = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  function recentSave(a) {
+    for (var n = a.length; n >= 0; n--) {                 // if the browser is short of room, keep fewer
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(a.slice(0, n))); return; } catch (e) {}
+    }
+  }
+  function thumbNow() {
+    try {
+      renderer.render(scene, camera);
+      var src = renderer.domElement, c = document.createElement('canvas'), w = 160, h = 120;
+      c.width = w; c.height = h;
+      var sw = src.width, sh = src.height, sc = Math.max(w / sw, h / sh);
+      c.getContext('2d').drawImage(src, (w - sw * sc) / 2, (h - sh * sc) / 2, sw * sc, sh * sc);
+      return c.toDataURL('image/jpeg', 0.7);
+    } catch (e) { return ''; }
+  }
+  function recentAdd(name, st) {
+    var rec = designRecord(st), a = recentLoad().filter(function (r) { return r.name !== name; });
+    a.unshift({ name: name, saved: st.text, thumb: thumbNow(), rec: rec });
+    recentSave(a.slice(0, RECENT_MAX)); recentShow();
+  }
+  function recentShow() {
+    var a = recentLoad(), box = document.getElementById('recentBox'), list = document.getElementById('recentList');
+    box.hidden = !a.length;
+    list.innerHTML = '';
+    a.forEach(function (r, idx) {
+      var it = document.createElement('button'); it.type = 'button'; it.className = 'ritem'; it.title = 'Open ' + r.name;
+      var img = document.createElement('img'); img.alt = ''; if (r.thumb) img.src = r.thumb;
+      var nm = document.createElement('span'); nm.className = 'rname'; nm.textContent = r.name;
+      var dt = document.createElement('span'); dt.className = 'rdate'; dt.textContent = r.saved || '';
+      var del = document.createElement('span'); del.className = 'rdel'; del.textContent = '\u00d7'; del.title = 'Remove from this list'; del.setAttribute('role', 'button');
+      it.appendChild(img); it.appendChild(nm); it.appendChild(dt); it.appendChild(del);
+      it.addEventListener('click', function (ev) {
+        if (ev.target === del) { var b2 = recentLoad(); b2.splice(idx, 1); recentSave(b2); recentShow(); return; }
+        if (r.rec && S.PRESETS[r.rec.preset]) { closeGview(); openDesignRec(r.rec, r.name); }
+      });
+      list.appendChild(it);
+    });
+  }
+  function openDesignRec(rec, fname) {
+    var sn = JSON.stringify({ p: rec.preset, s: rec.design });
+    restore(sn); pushHistory(); updUndo();
+    var cut = canon(snap()) !== canon(sn);
+    document.getElementById('fileName').value = fname.replace(/\.(json|gcode|gco|g|txt)$/i, '').replace(/_\d+min$/i, '');
+    document.getElementById('saved').textContent = 'Opened the design from ' + fname + ' (saved ' + (rec.saved || 'earlier') + ' with Clay Studio ' + (rec.version || '') + ').' +
+      (rec.version && rec.version < APP_VERSION ? ' Save the print file again to get everything this version adds.' : '') +
+      (cut ? ' Some settings were beyond the student limits, so they were brought back in.' : '');
   }
   // design files: the whole design (everything Undo remembers), readable by Open design on any computer
   document.getElementById('saveDesign').addEventListener('click', function () {
-    var st = stampNow(), name = chosenName(st), o = JSON.parse(snap());
-    var rec = { app: 'Clay Studio', format: 1, version: APP_VERSION, saved: st.text, preset: o.p, design: o.s };
-    download(name + '.json', JSON.stringify(rec, null, 1), 'application/json');
+    var st = stampNow(), name = chosenName(st);
+    download(name + '.json', JSON.stringify(designRecord(st), null, 1), 'application/json');
+    recentAdd(name, st);
     document.getElementById('saved').textContent = 'Saved the design as ' + name + '.json. Open design brings it back, on any computer.';
   });
   document.getElementById('openDesign').addEventListener('click', function () { document.getElementById('openFile').click(); });
+  recentShow();
   document.getElementById('openFile').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
     var rd = new FileReader();
     rd.onload = function () {
-      var msg = document.getElementById('saved'), rec = null;
-      try { rec = JSON.parse(rd.result); } catch (err) { rec = null; }
-      if (!rec || rec.app !== 'Clay Studio' || !rec.design || !S.PRESETS[rec.preset] || !rec.design.profile) {
-        msg.textContent = 'That file isn\u2019t a Clay Studio design, so nothing was changed.'; return;
+      var text = String(rd.result), rec = designFromText(text);
+      if (rec) { openDesignRec(rec, f.name); return; }
+      if (/^\s*;|^\s*G[0-9]/m.test(text.slice(0, 4000))) {       // a print file without a design inside: check it instead
+        openGview(text, f.name); return;
       }
-      var sn = JSON.stringify({ p: rec.preset, s: rec.design });
-      restore(sn); pushHistory(); updUndo();
-      var cut = canon(snap()) !== canon(sn);
-      document.getElementById('fileName').value = f.name.replace(/\.json$/i, '');
-      msg.textContent = 'Opened ' + f.name + ' (saved ' + (rec.saved || 'earlier') + ' with Clay Studio ' + (rec.version || '') + ').' +
-        (cut ? ' Some settings were beyond the student limits, so they were brought back in.' : '');
+      document.getElementById('saved').textContent = 'That file isn\u2019t a Clay Studio design, so nothing was changed.';
     };
     rd.readAsText(f);
   });
@@ -5511,6 +6368,7 @@ var ClayShapes = (function () {
     if (!lastRes || !lastRes.ok || blocked(lastRes)) { alert('This shape can’t be printed yet — see the message under the picture.'); return; }
     var st = stampNow(), name = chosenName(st, printMinutes());
     download(name + '.gcode', stamped(lastRes.gcode, name, st).join('\n') + '\n', 'text/plain');
+    recentAdd(name, st);
     document.getElementById('saved').textContent = 'Saved ' + name + '.gcode to your Downloads folder. Next: copy it to the printer\u2019s SD card (see “From file to finished piece”).' +
       (lastHandle && lastHandle.ok ? ' Save the handle print file too: it prints separately.' : '');
   });
@@ -5540,6 +6398,11 @@ var ClayShapes = (function () {
     num: {
       width: 'How wide the piece is at its widest point, after firing. The printer makes it bigger while it\u2019s wet, to allow for shrinkage.',
       height: 'How tall the piece is after firing. On wide shapes the shortest heights are locked, because a short, wide wall leans too far to print in wet clay.',
+      wl_rings: 'How many wavy rings sit partway up the piece. The layers bend to pass through each one. More rings give more bands of crowded and spread-out layers, but each ring gets less room, so it can rise and fall less.',
+      wl_waves: 'How many times each ring rises and falls going round the piece. More waves make the layers climb more steeply, so they can\u2019t rise and fall as far.',
+      wl_rise: 'How far each ring moves up and down from level, after firing. Where a ring is high and the next one low, the layers between them crowd together (thin) and where they part, the layers spread out (up to the layer height).',
+      wl_turn: 'Turns the waves round the piece, so a high point lands where you want it, for example over a handle strip or at the front.',
+      wl_bulge: 'Pushes the wall out where a ring rises and in where it falls, so the wall swells with the layers, like the lobed pieces in the book. 0 keeps the wall shape as it is.',
       lobes: 'How many points the star outline has. More points give a finer, more fluted edge.',
       lobe_depth: 'How deep the dips between the star points go. Higher numbers give sharper, deeper points.',
       length: 'How far the spout reaches out from the cup.',
@@ -5617,6 +6480,7 @@ var ClayShapes = (function () {
       SCALLOPS: 'rounded flutes running up the wall', WEAVE: 'strands that pass over and under each other, like a basket',
       CORAL: 'branching ridges laid out at random (change the Variant for a different layout); made as crisp as the shape allows'
     },
+    wavy: 'Tilts the clay layers instead of printing them flat. The layers pass through wavy rings partway up the piece, so they crowd together in some places and spread apart in others, and the ridges of clay make the pattern. This is the isocurve technique from Garcia Cuevas and Pugliese\u2019s book: the printer follows lines drawn on the surface instead of flat slices. New and untested on the clay printer: try a small piece first.',
     cage: 'Shapes the whole piece with a few dots, as well as the side shape. Each dot bulges or pinches the wall around it, and the wall blends smoothly between dots. Dots on the top ring also lift or drop the rim, which the printer builds directly with tilted layers.',
     sculpt: 'Brush over the 3D picture to press the wall in or pull it out. Use Smooth to soften bumps that come out too sharp. Big, gentle changes print best in wet clay.',
     adaptive: 'Uses thinner layers only where the wall flares out or in, for better support and a smoother surface. Takes a little longer to print.',
@@ -5625,7 +6489,7 @@ var ClayShapes = (function () {
     handle: 'Adds a flat, smooth strip to one side of the piece and makes a handle to fit it, with its own print file. The handle prints lying flat, and you join it on with slip when both are leather-hard.'
   };
   var PATTERN_NAMES = { NONE: 'Smooth', RIBS: 'Vertical ribs', SPIRAL: 'Spiral ribs', BANDS: 'Bands', BUBBLES: 'Bubbles', DIAMONDS: 'Diamonds', SCALLOPS: 'Scalloped flutes',
-    WEAVE: 'Weave', CORAL: 'Coral' };
+    WEAVE: 'Weave', CORAL: 'Coral', IMAGE: 'My picture' };
   var RIM_NAMES = { FLAT: 'Flat', WAVE: 'Wavy', SLOPED: 'Sloped', TABS: 'Hanger tab' };
 
   function setOff(b, why) {               // grey out a button but keep it hoverable and tappable, so it can explain itself

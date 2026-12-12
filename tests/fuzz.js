@@ -20,6 +20,7 @@ for (let it = 0; it < N; it++) {
   if (!stack && rnd() < 0.5) { const NR = Math.round(rng(3, 6)), NP = Math.round(rng(4, 12));
     sp.cage = { rings: NR, points: NP, scale: Array.from({ length: NR * NP }, () => rnd() < 0.3 ? rng(0.8, 1.25) : 1), lift: Array.from({ length: NP }, () => rnd() < 0.3 ? rng(-12, 8) : 0) }; }
   if (rnd() < 0.1 && key !== 'MUG' && !stack) { sp.outline = 'OVAL'; sp.oval = rng(0.5, 1); }
+  if (rnd() < 0.25 && !stack) { sp.wl_on = true; sp.wl_rings = Math.round(rng(1, 3)); sp.wl_waves = Math.round(rng(2, 8)); sp.wl_rise = rng(0, 8); sp.wl_alt = rnd() < 0.5; sp.wl_turn = rng(0, 180); sp.wl_bulge = rnd() < 0.5 ? rng(0, 6) : 0; }   // wavy layers (Dec 2026)
   sp.stack_lw = sp.handle_lw = 3 / k;
   stats.n++;
   const t0 = Date.now();

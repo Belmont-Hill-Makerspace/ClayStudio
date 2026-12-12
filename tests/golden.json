@@ -1,5 +1,5 @@
 {
- "_note": "11 Dec 2026 (night): every travel longer than 1 mm now lifts the nozzle 1 mm (was: only over 9 mm), and a groove crossing in the initials is one travel instead of a chain of short ones, so the nozzle no longer slides through the base at layer height between rings, at woven turns or across letter grooves (Matt: nozzle drag on the bases). Every preset changed; only lifts were added. Before that: 11 Dec 2026 (later): the handle's flat strip is 6 mm wider than the handle on each side (was 3), so only MUG changed. The thicker wall behind the handle needs the app's pad option, which golden runs don't pass; the parity test and shapes check 7e2 cover it. Before that: 11 Dec 2026: initials redone (Matt's preview: thin, broken, ragged letters). Each letter is a clean 1.5 mm groove edged by one smooth line traced round it (marching squares on the distance to the strokes), the rings stop half a line past that edge line, bits of ring under 2 mm are skipped, and letters are spaced for the edge lines. Every preset changed (all golden cases carry initials 'AB'); only the bottom layer under the letters differs. Before that: 13 Nov 2026: the Pouring cup starting shape is now a dosing cup (design H4: rounded bowl, rounded 30 mm spout that rises highest, lip curling in around the back and sides just below the sloped rim via a 5-ring cage, finger indents, plain walls, tilt 12). Only POURING changed; every other fingerprint is the same as before. Before that: Nov 12 2026, engine 2.6: every preset changed. Base rings are true inward offsets 0.85 line widths apart (were radial pulls 1 line width apart: gaps on round pieces, heaps on the pouring cup), initials are grooves plus one extra base layer (were a cleared window), tilted layers are at most the layer setting (were up to 1.25x), travels over 20 mm lift 3 mm with a small pull-back, and the lean check uses every point and the same step limit on tilted layers. Before that: Nov 10 TULIP dip 16->14 mm, ORNAMENT top eased.",
+ "_note": "11 Dec 2026 (night): every travel longer than 1 mm now lifts the nozzle 1 mm (was: only over 9 mm), and a groove crossing in the initials is one travel instead of a chain of short ones, so the nozzle no longer slides through the base at layer height between rings, at woven turns or across letter grooves (Matt: nozzle drag on the bases). Every preset changed; only lifts were added. Before that: 11 Dec 2026 (later): the handle's flat strip is 6 mm wider than the handle on each side (was 3), so only MUG changed. The thicker wall behind the handle needs the app's pad option, which golden runs don't pass; the parity test and shapes check 7e2 cover it. Before that: 11 Dec 2026: initials redone (Matt's preview: thin, broken, ragged letters). Each letter is a clean 1.5 mm groove edged by one smooth line traced round it (marching squares on the distance to the strokes), the rings stop half a line past that edge line, bits of ring under 2 mm are skipped, and letters are spaced for the edge lines. Every preset changed (all golden cases carry initials 'AB'); only the bottom layer under the letters differs. Before that: 13 Nov 2026: the Pouring cup starting shape is now a dosing cup (design H4: rounded bowl, rounded 30 mm spout that rises highest, lip curling in around the back and sides just below the sloped rim via a 5-ring cage, finger indents, plain walls, tilt 12). Only POURING changed; every other fingerprint is the same as before. Before that: Nov 12 2026, engine 2.6: every preset changed. Base rings are true inward offsets 0.85 line widths apart (were radial pulls 1 line width apart: gaps on round pieces, heaps on the pouring cup), initials are grooves plus one extra base layer (were a cleared window), tilted layers are at most the layer setting (were up to 1.25x), travels over 20 mm lift 3 mm with a small pull-back, and the lean check uses every point and the same step limit on tilted layers. Before that: Nov 10 TULIP dip 16->14 mm, ORNAMENT top eased. | 2026.12.11e: added PLATE, RINGDISH, BUDVASE, PENCIL (new starting shapes); no other preset changed. | 2026.12.11f: added WAVY (wavy-layer vase, isocurve layers); no other preset changed.",
  "ESPRESSO": {
   "sha256": "1b27c19c0797d5e7c2ccb79b8fb66fad4c85e19aa250a5ef53c848ecb07e7e56",
   "lines": 17049,
@@ -54,5 +54,30 @@
   "sha256": "1ad23a32d45e7bf8280397a8eef3de3257c8e21ce4d0d2247b1b86b3d77f9cbf",
   "lines": 17877,
   "ml": 52
+ },
+ "PLATE": {
+  "sha256": "4c14bcd561e912268aeccc5d4a40bba2ccd6bd44136bd2c670421d3aa446150a",
+  "lines": 30679,
+  "ml": 90
+ },
+ "RINGDISH": {
+  "sha256": "1d75fc242ee8bfb399d9de83c23e9dd67aa59cd2bf18d0feb7025ad400c9d3a7",
+  "lines": 17037,
+  "ml": 39
+ },
+ "BUDVASE": {
+  "sha256": "5a0d29e8d09219f987fb63a2754ace7432dac64d0c630a3abfe5ea0241271a0d",
+  "lines": 31707,
+  "ml": 93
+ },
+ "WAVY": {
+  "sha256": "32629de7fb41675eada315a305aa06a0276a51a4394da87bbbed6079c505cbff",
+  "lines": 96463,
+  "ml": 156
+ },
+ "PENCIL": {
+  "sha256": "5ccdc137ea4b1fc26f96dd44e26269b2652bff8f30e7408063011068faf18c0e",
+  "lines": 38256,
+  "ml": 113
  }
 }
