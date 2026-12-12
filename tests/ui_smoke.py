@@ -4,7 +4,7 @@ Loads the page, visits every starting shape in student and teacher mode, runs a 
 checks the 3D view does not resize after a stroke (the cause of the old "flash"), that a too-steep rim is refused
 even in advanced settings, that a student's wave slider stops short of that, that a reload brings the design back,
 that a picture on the wall uploads, prints and reopens from its print file,
-and that wavy layers print with the student rise limit applied.
+that wavy layers print with the student rise limit applied, and that a chosen layer height prints.
 Fails on any page error.
 """
 import sys, os
@@ -142,6 +142,14 @@ with sync_playwright() as p:
     if not pg.evaluate("() => document.body.classList.contains('teacher')") and (float(pg.input_value('#in_wl_rise')) >= 15 or pg.is_disabled('#dlG')):
         fails.append('student rise and fall not capped, or not printable at the cap')
     pg.evaluate("() => { const c = document.getElementById('wlOn'); c.click(); }"); pg.wait_for_timeout(1500)
+    # layer height up the piece (Dec 2026): thinner layers lower down print, students stop at 50%, adaptive layers greyed out
+    pick(pg, 'BOWL'); pg.wait_for_timeout(1200)
+    pg.evaluate("() => { const c = document.getElementById('lhOn'); c.closest('details').open = true; c.click(); }"); pg.wait_for_timeout(1500)
+    pg.evaluate("() => { const r = document.getElementById('in_lh0'); r.value = 30; r.dispatchEvent(new Event('input')); }"); pg.wait_for_timeout(3000)
+    if pg.is_disabled('#dlG'): fails.append('layer height up the piece is not printable: ' + pg.inner_text('#status')[:80])
+    if not pg.is_disabled('#adaptive'): fails.append('adaptive layers not greyed out with a chosen layer height')
+    if not pg.evaluate("() => document.body.classList.contains('teacher')") and float(pg.input_value('#in_lh0')) < 50: fails.append('student layer height below 50%')
+    pg.evaluate("() => { const c = document.getElementById('lhOn'); c.click(); }"); pg.wait_for_timeout(1500)
     # a picture on the wall (Dec 2026): a drawn ring uploads, prints, is kept inside the print file and comes back
     import base64
     png = base64.b64decode(pg.evaluate("""() => { const c = document.createElement('canvas'); c.width = 120; c.height = 90; const x = c.getContext('2d');

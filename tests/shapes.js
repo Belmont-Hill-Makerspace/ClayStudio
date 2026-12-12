@@ -275,6 +275,30 @@ function sliced(key, extra, opts) {
   check('wavy layers tilt, stay 0.4-1 mm, never cross', bad.length === 0, got + (bad.length ? '; failing: ' + bad.join(', ') : ''));
 }
 
+// 7h. layer height up the piece (Dec 2026): thin where asked, never thicker than the layer height, all 100% prints
+//     exactly as before; and wavy rings lined up with a wavy rim put the top ring's high points on the rim's
+{
+  const bad = []; let got = '';
+  const sh = shp('BOWL', { lh_on: true, lh: [0.5, 0.5, 0.7, 1, 1] }), r = C.generate(sh.clay_slicer(K), 0, sh.H * K, lib.settings(C), { top: sh.clay_top(K) });
+  const m = /LAYER HEIGHT SET UP THE PIECE: (\d+) wall layers, ([\d.]+)-([\d.]+) mm thick/.exec(String(r.info));
+  if (!r.ok || !m) bad.push('bowl with a layer height did not print with it');
+  else {
+    if (Math.abs(+m[2] - 0.5) > 0.03 || +m[3] > 1.0 + 1e-9) bad.push('thickness ' + m[2] + '-' + m[3]);
+    const zs = {}; moves(r.gcode).filter(x => !x.g0 && x.de > 0 && x.layer >= 4).forEach(x => { zs[x.layer] = x.z; });
+    const Z = Object.values(zs), top = Math.max(...Z), lowHalf = Z.filter(z => z < top / 2).length, hiHalf = Z.length - lowHalf;
+    got = m[1] + ' wall layers ' + m[2] + '-' + m[3] + ' mm; ' + lowHalf + ' in the lower half, ' + hiHalf + ' in the upper';
+    if (!(lowHalf > hiHalf * 1.3)) bad.push('lower half not finer');
+  }
+  const a1 = shp('TUMBLER', {}), b1 = shp('TUMBLER', { lh_on: true, lh: [1, 1, 1, 1, 1] });
+  const ra = C.generate(a1.clay_slicer(K), 0, a1.H * K, lib.settings(C), { top: a1.clay_top(K) }), rb = C.generate(b1.clay_slicer(K), 0, b1.H * K, lib.settings(C), { top: b1.clay_top(K) });
+  if (ra.gcode.join('\n') !== rb.gcode.join('\n')) bad.push('all 100% changed the print');
+  const tm = shp('TULIP', { wl_on: true, wl_rings: 2, wl_waves: 3, wl_rise: 3, wl_alt: true, wl_match: true }), G = tm.guides();
+  const hiTop = G[G.length - 1].dz(tm.wavePhase), hiLow = G[0].dz(tm.wavePhase);
+  got += '; tulip lined up: top ring ' + hiTop.toFixed(1) + ' mm at the rim high point, lower ring ' + hiLow.toFixed(1);
+  if (!(Math.abs(hiTop - 3) < 1e-6 && Math.abs(hiLow + 3) < 1e-6 && tm.wl.n === tm.waveN)) bad.push('wavy rings not lined up with the rim');
+  check('layer height up the piece; wavy rings lined up with the rim', bad.length === 0, got + (bad.length ? '; failing: ' + bad.join(', ') : ''));
+}
+
 // 8. initials: grooves, not a window, and one more solid layer above them
 {
   const { r, mv } = sliced('ESPRESSO', {}, { initials: 'AZ' }), plain = sliced('ESPRESSO', {});
