@@ -1,58 +1,58 @@
 {
- "_note": "11 Dec 2026: initials redone (Matt's preview: thin, broken, ragged letters). Each letter is a clean 1.5 mm groove edged by one smooth line traced round it (marching squares on the distance to the strokes), the rings stop half a line past that edge line, bits of ring under 2 mm are skipped, and letters are spaced for the edge lines. Every preset changed (all golden cases carry initials 'AB'); only the bottom layer under the letters differs. Before that: 13 Nov 2026: the Pouring cup starting shape is now a dosing cup (design H4: rounded bowl, rounded 30 mm spout that rises highest, lip curling in around the back and sides just below the sloped rim via a 5-ring cage, finger indents, plain walls, tilt 12). Only POURING changed; every other fingerprint is the same as before. Before that: Nov 12 2026, engine 2.6: every preset changed. Base rings are true inward offsets 0.85 line widths apart (were radial pulls 1 line width apart: gaps on round pieces, heaps on the pouring cup), initials are grooves plus one extra base layer (were a cleared window), tilted layers are at most the layer setting (were up to 1.25x), travels over 20 mm lift 3 mm with a small pull-back, and the lean check uses every point and the same step limit on tilted layers. Before that: Nov 10 TULIP dip 16->14 mm, ORNAMENT top eased.",
+ "_note": "11 Dec 2026 (night): every travel longer than 1 mm now lifts the nozzle 1 mm (was: only over 9 mm), and a groove crossing in the initials is one travel instead of a chain of short ones, so the nozzle no longer slides through the base at layer height between rings, at woven turns or across letter grooves (Matt: nozzle drag on the bases). Every preset changed; only lifts were added. Before that: 11 Dec 2026 (later): the handle's flat strip is 6 mm wider than the handle on each side (was 3), so only MUG changed. The thicker wall behind the handle needs the app's pad option, which golden runs don't pass; the parity test and shapes check 7e2 cover it. Before that: 11 Dec 2026: initials redone (Matt's preview: thin, broken, ragged letters). Each letter is a clean 1.5 mm groove edged by one smooth line traced round it (marching squares on the distance to the strokes), the rings stop half a line past that edge line, bits of ring under 2 mm are skipped, and letters are spaced for the edge lines. Every preset changed (all golden cases carry initials 'AB'); only the bottom layer under the letters differs. Before that: 13 Nov 2026: the Pouring cup starting shape is now a dosing cup (design H4: rounded bowl, rounded 30 mm spout that rises highest, lip curling in around the back and sides just below the sloped rim via a 5-ring cage, finger indents, plain walls, tilt 12). Only POURING changed; every other fingerprint is the same as before. Before that: Nov 12 2026, engine 2.6: every preset changed. Base rings are true inward offsets 0.85 line widths apart (were radial pulls 1 line width apart: gaps on round pieces, heaps on the pouring cup), initials are grooves plus one extra base layer (were a cleared window), tilted layers are at most the layer setting (were up to 1.25x), travels over 20 mm lift 3 mm with a small pull-back, and the lean check uses every point and the same step limit on tilted layers. Before that: Nov 10 TULIP dip 16->14 mm, ORNAMENT top eased.",
  "ESPRESSO": {
-  "sha256": "59a9dfbacca53f21bdad7184f7367131e62d04376acb8d76c3e284ef9f4156b9",
-  "lines": 17229,
+  "sha256": "1b27c19c0797d5e7c2ccb79b8fb66fad4c85e19aa250a5ef53c848ecb07e7e56",
+  "lines": 17049,
   "ml": 50
  },
  "CAPPUCCINO": {
-  "sha256": "8bed4c735267105491fd2690b774c597820a8a2008775071c7747d2f22bbc241",
-  "lines": 32634,
+  "sha256": "82ab68c85ff6f61ff13e03e19665ee313c6427dd3c61e6524fa48b5ca756717c",
+  "lines": 32348,
   "ml": 83
  },
  "POURING": {
-  "sha256": "6ddf383d08025c8dd3a9a3d9063377b26c8e2dadbc825d9e4da479003b550758",
-  "lines": 24795,
+  "sha256": "852862b96413db23adbb909f59e817e28d8d9f6adc32fcc7db7ae59ed91cd86a",
+  "lines": 24873,
   "ml": 45
  },
  "BOWL": {
-  "sha256": "8be69c45d5aa540d4be5aeeacd9e62a7050f95b22d46f6d4e72300ae2134c280",
-  "lines": 25285,
+  "sha256": "4c0ecc3e3f197676c706f2bd1c2380ec250547a4eb22250ef72fc336d20831de",
+  "lines": 24998,
   "ml": 69
  },
  "TUMBLER": {
-  "sha256": "968185bb9a4c4e05fb71367d8f8516309d9bfe2c79103d80df13a5292140e134",
-  "lines": 35255,
+  "sha256": "9c52a1ec8c2eaaefdf446fae838bc0231e144eb3ec3ed5b12250c6f3211cebed",
+  "lines": 34935,
   "ml": 103
  },
  "TEALIGHT": {
-  "sha256": "f868ebf3221bce990ac2f10caca911ea1b65600175720b28cc91a37d1bc60223",
-  "lines": 19383,
+  "sha256": "bcdc469272dea5b4936e22c318812a0d0ba6a6c791985b6ada51672819f3d729",
+  "lines": 19043,
   "ml": 55
  },
  "TULIP": {
-  "sha256": "06633b2294d7c4fb3da8915098db1547e0d4b0445661c112b4a241f8bfd8b9f1",
-  "lines": 73209,
+  "sha256": "935cbe558019ea2f26c2b4f12a552a9720c135dd703a9bc90e936791a182963f",
+  "lines": 73259,
   "ml": 99
  },
  "VASE": {
-  "sha256": "e850267fa0c85c53012c09de9f6cf34a0e4e6ad70c8a42ed70eef9681ab11d50",
-  "lines": 51809,
+  "sha256": "f3781b3160cbfc7a5eca15b27cdb6bc26f41f2c517cddad9505638f617c138a2",
+  "lines": 51620,
   "ml": 153
  },
  "STACK": {
-  "sha256": "ccf5bd922faac8916da822d021aa597f6ae94992f05f1df03f968bd7dd381869",
-  "lines": 27960,
+  "sha256": "d56833d53cb122b7accfb814f802f86e5e8f5428cd0f87ab1438845b4bfa71ff",
+  "lines": 27653,
   "ml": 81
  },
  "MUG": {
-  "sha256": "09ebc0676af011b4f9de92365208ff1a778b15f9b1ab971fe94fa15ac40b70ce",
-  "lines": 42566,
+  "sha256": "5097ba0f77cc4f3db3fde3a909d7e812e0048debba2ebc02d302730e0884757e",
+  "lines": 42776,
   "ml": 124
  },
  "ORNAMENT": {
-  "sha256": "92be35c684d4e8d55ec956f20e9a0f6567726ea996d87f41e26a9af0003352a9",
-  "lines": 17825,
+  "sha256": "1ad23a32d45e7bf8280397a8eef3de3257c8e21ce4d0d2247b1b86b3d77f9cbf",
+  "lines": 17877,
   "ml": 52
  }
 }

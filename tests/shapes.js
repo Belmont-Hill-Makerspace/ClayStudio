@@ -201,6 +201,37 @@ function sliced(key, extra, opts) {
   check('coral sharpened only where it fits (sharpness, step % soft->fitted)', bad.length === 0, got.join(', ') + (bad.length ? '; failing: ' + bad.join(', ') : ''));
 }
 
+// 7e2. thicker wall behind a handle (Dec 2026, Matt: the wall deformed when a handle was pressed on): at mid height
+//     the wall across the flat strip is two lines (about 5 mm) and one line (about 3 mm) everywhere else
+{
+  const sp = lib.spec(S, 'MUG', { handle: true }, K); sp.handle_lw = 3 / K;
+  const sh = new S.Shape(sp, 400), pad = sh.handle_pad(K);
+  const r = C.generate(sh.clay_slicer(K), 0, sh.H * K, lib.settings(C), { top: sh.clay_top(K), pad }), mv = moves(r.gcode);
+  const zmid = (pad.z0 + pad.z1) / 2, L = mv.find(m => m.typ === 'PIECE' && m.de > 0 && Math.abs(m.z - zmid) < 0.6).layer;
+  const pts = mv.filter(m => m.layer === L && m.de > 0), cx = pts.reduce((a, m) => a + m.x, 0) / pts.length, cy = pts.reduce((a, m) => a + m.y, 0) / pts.length;
+  const b = baseMap(mv, L, ePerMm);
+  const across = (ux, uy) => { let n = 0; for (let t = 0; t < 120; t += 0.1) if (b.at(cx + ux * t, cy + uy * t) >= 0.5) n++; return n * 0.1; };
+  const strip = across(1, 0), back = across(-1, 0), side = across(0, 1);
+  check('a handle gets a thicker wall behind its flat strip', /wall doubled behind it/.test(r.info) && strip >= 4.6 && strip <= 6 && back < 3.6 && side < 3.6,
+    'wall ' + strip.toFixed(1) + ' mm thick across the strip, ' + back.toFixed(1) + ' mm at the back, ' + side.toFixed(1) + ' mm at the side; strip ' + (2 * pad.half).toFixed(0) + ' mm wide');
+}
+
+// 7f. no nozzle drag on the base (Dec 2026, Matt: drag marks on the bases): every travel inside a base layer lifts the
+//     nozzle first, including ring-to-ring steps, woven turns and crossings of the initials' grooves
+{
+  let slid = 0, lifted = 0, where = '';
+  for (const key of Object.keys(S.PRESETS)) for (const w of [false, true]) {
+    const sh = shp(key, {}), r = C.generate(sh.clay_slicer(K), 0, sh.H * K, C.settings(Object.assign({}, lib.settings(C), { BaseWeave: w })), { top: sh.clay_top(K), initials: 'AB' });
+    let lay = -1; const g = r.gcode;
+    for (let i = 0; i < g.length; i++) {
+      const l = g[i]; if (l.startsWith(';LAYER:')) { lay = +l.slice(7); continue; }
+      if (lay < 0 || lay > 3 || !/^G0 /.test(l) || !/X/.test(l) || /Z/.test(l)) continue;
+      if (/^G1 F\d+ Z/.test(g[i - 1])) lifted++; else { slid++; where = where || key + (w ? ' woven' : '') + ' layer ' + lay; }
+    }
+  }
+  check('no travel slides through the base at layer height', slid === 0, lifted + ' base travels lift first, ' + slid + ' slide' + (where ? ' (first: ' + where + ')' : ''));
+}
+
 // 8. initials: grooves, not a window, and one more solid layer above them
 {
   const { r, mv } = sliced('ESPRESSO', {}, { initials: 'AZ' }), plain = sliced('ESPRESSO', {});

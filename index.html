@@ -403,6 +403,7 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
           <div data-num="handle_reach" data-label="How far it reaches out" data-unit="mm" data-min="15" data-max="55" data-step="1"></div>
           <div data-num="handle_w" data-label="Handle width" data-unit="mm" data-hint="seen from the front" data-min="8" data-max="24" data-step="1"></div>
           <div data-num="handle_lines" data-label="Handle thickness" data-unit="lines" data-hint="about 3 mm each" data-min="2" data-max="4" data-step="1"></div>
+          <label class="check" data-tipkey="handlePad"><input type="checkbox" id="handlePad"> Thicker wall behind the handle <span class="hint">(a second line inside the flat strip, so pressing a handle on doesn't push the wall in)</span></label>
           <label class="check" data-tipkey="batch"><input type="checkbox" id="handleBatch"> Print several handles at once</label>
           <div class="only-batch">
             <div data-num="handle_n" data-label="Handles in one print file" data-hint="for a class set or spares" data-min="1" data-max="12" data-step="1"></div>
@@ -429,7 +430,7 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <summary>Base and walls</summary>
         <label class="check"><input type="checkbox" id="baseWeave"> Woven base <span class="hint">(the middle base layer crosses the rings to tie the base together; being tested)</span></label>
         <label class="check"><input type="checkbox" id="twoLines"> Two-line walls <span class="hint">(stronger, about 5 mm thick; takes about 1.7x the clay and time; being tested)</span></label>
-        <label class="check sub"><input type="checkbox" id="smoothInner"> Smooth inner line <span class="hint">(pattern only on the outside; deep patterns are made shallower automatically so the lines keep touching)</span></label>
+        <label class="check sub"><input type="checkbox" id="smoothInner"> Smooth inner line <span class="hint">(pattern only on the outside; with deep patterns the inside follows just enough of them to keep the lines touching)</span></label>
         <div class="teacher-only" data-num="wall_gap" data-label="Two-line spacing" data-unit="% of line" data-hint="lower = lines overlap more" data-min="50" data-max="90" data-step="1"></div>
       </details>
 
@@ -1631,6 +1632,7 @@ var ClayCore = (function () {
   // v2.6: travels longer than LONG_TRAVEL mm lift LONG_HOP mm and pull the clay back a little first, so a long move
   // across a just-printed base doesn't drag the nozzle (or the clay hanging from it) through it.
   var LONG_TRAVEL = 20.0, LONG_HOP = 3.0;
+  var LIFT_MIN = 1.0;                                    // travels longer than this lift HOP mm (Dec 2026: every hop inside a base layer)
   // v2.6: base rings sit this many line widths apart, so neighbouring beads overlap and fuse.
   var BASE_RING_SPACING = 0.85;
   var EAZAO_START = ['G21 ;set units to millimeters', 'G90 ;absolute positioning', 'M82 ;set extruder to absolute mode',
@@ -1934,16 +1936,52 @@ var ClayCore = (function () {
   // flow(sFrac, z, layer, toRim) -> clay flow multiplier for wall layers (bead textures).
   // A print move carries a 5th value (effective thickness) only when it differs from LayerH,
   // so the output is unchanged when both features are off.
-  function build_toolpath(layers, s, base_inner, wall_inner, zt, hs, flow, ztop) {
+  // The part of an inner loop behind a handle's flat strip: the longest unbroken run of points on the +X side of
+  // the centre c and within `half` of the centre line, in the loop's own order.
+  function pad_arc(loop, c, half) {
+    var n = loop.length, ok = [], i, best = null, bl = 0;
+    for (i = 0; i < n; i++) ok.push(loop[i][0] - c[0] > 0 && Math.abs(loop[i][1] - c[1]) <= half);
+    var start = -1;
+    for (i = 0; i < n; i++) if (!ok[i]) { start = i; break; }
+    if (start < 0) return [];                          // the whole loop is behind the strip: not a strip
+    var run = [];
+    for (var q = 1; q <= n; q++) {
+      var j = (start + q) % n;
+      if (ok[j]) run.push(loop[j]);
+      if (!ok[j] || q === n) { if (run.length > bl) { best = run; bl = run.length; } run = []; }
+    }
+    return best || [];
+  }
+
+  function build_toolpath(layers, s, base_inner, wall_inner, zt, hs, flow, ztop, wall_pad) {
     var LayerH = s.LayerH, LineW = s.LineW, moves = [];
     function pm(x, y, z, h, f) {
       var t = h * f;
       return Math.abs(t - LayerH) < 1e-9 ? ['print', x, y, z] : ['print', x, y, z, t];
     }
-    var prevEnd = null;
+    var prevEnd = null, npad = 0;
+    wall_pad = wall_pad || {};
     layers.forEach(function (loop, i) {
       var z = zt ? zt[i] : (i + 1) * LayerH, h = hs ? hs[i] : LayerH, is_base = i < s.BaseLayers, k;
       moves.push(['layer', i, 0.0, z]);
+      if (!is_base && wall_pad[i]) {
+        // thicker wall behind a handle (Dec 2026): the whole outer line, then a short second line just inside the
+        // flat strip. Alternate layers run the second line the other way, so every start and hop sits at the
+        // strip's ends, under the handle. These layers don't spiral.
+        var arc = npad % 2 === 0 ? wall_pad[i] : wall_pad[i].slice().reverse(), oq = rotate_to_seam(loop, arc[0]);
+        npad++;
+        moves.push(['travel', oq[0][0], oq[0][1], z]);
+        var Lo = perimeter(oq), ao = 0, po = oq[0];
+        oq.slice(1).concat([oq[0]]).forEach(function (p) {
+          ao += hyp(p[0] - po[0], p[1] - po[1]); po = p;
+          moves.push(pm(p[0], p[1], z, h, flow ? flow(ao / Lo, z, i, ztop - z) : 1));
+        });
+        var hp = hyp(arc[0][0] - oq[0][0], arc[0][1] - oq[0][1]);
+        moves.push([hp <= LineW * 2.5 ? 'print' : 'travel', arc[0][0], arc[0][1], z]);
+        for (k = 1; k < arc.length; k++) moves.push(pm(arc[k][0], arc[k][1], z, h, 1));
+        prevEnd = arc[arc.length - 1];
+        return;
+      }
       var two = s.TwoLines && !is_base && (wall_inner[i] || []).length === 1;
       if (two) {
         // two-line walls (option): outer + one inner line a ring-spacing in. The order swaps every layer and the second
@@ -2050,7 +2088,8 @@ var ClayCore = (function () {
         } else {
           d = hyp(x - cx, y - cy);
           if (d < 0.01 && Math.abs(z - cz) < 0.01) continue;
-          if (d > LineW * 3) {
+          if (d > LIFT_MIN) {           // Dec 2026: was LineW * 3 (9 mm), so short hops between base rings and woven
+                                        // lines slid through the clay at layer height (Matt: nozzle drag on the bases)
             var far = d > LONG_TRAVEL;
             if (far) g.push('G1 F' + Ft + ' E' + fixed(e - RETRACT, 5));
             g.push('G1 F' + FEED_Z + ' Z' + fmt(Math.max(cz, z) + (far ? LONG_HOP : HOP)));
@@ -2396,6 +2435,14 @@ var ClayCore = (function () {
       if (Ls < lay.stub) for (var q2 = a; q2 < b; q2++) out[q2] = ['travel', out[q2][1], out[q2][2], out[q2][3]];
       a = b;
     }
+    // a groove crossing is a chain of short travels: make it one travel, so the nozzle lifts once over the groove
+    // instead of sliding through it at layer height (Dec 2026)
+    var merged = out.slice(0, start + 1);
+    for (var m2 = start + 1; m2 < out.length; m2++) {
+      if (out[m2][0] === 'travel' && merged.length > start + 1 && merged[merged.length - 1][0] === 'travel') merged[merged.length - 1] = out[m2];
+      else merged.push(out[m2]);
+    }
+    out = merged;
     initials_outline(lay.strokes, lay.edge, lay.LineW).forEach(function (lp) {
       out.push(['travel', lp[0][0], lp[0][1], z]);
       for (var k = 1; k < lp.length; k++) out.push(['print', lp[k][0], lp[k][1], z]);
@@ -2613,11 +2660,20 @@ var ClayCore = (function () {
         wall_inner[ii] = radial_inner_loops(l, s.LineW, s.WallLoops - 1);
       }
     });
+    var wall_pad = {}, npad = 0;
+    if (opts.pad && !s.TwoLines) layers.forEach(function (l, ii) {   // thicker wall behind a handle (two-line walls already are)
+      var zc = zt[ii] - hs[ii] * 0.5;
+      if (ii < s.BaseLayers || zc < opts.pad.z0 || zc > opts.pad.z1) return;
+      var inn = offset_inner_loops(l, s.LineW * s.WallGap, s.Spacing);
+      if (!inn.length) return;
+      var c = centroid(l), arc = pad_arc(inn[0], [c[0], c[1]], opts.pad.half);
+      if (arc.length >= 3) { wall_pad[ii] = arc; npad++; }
+    });
     if (not_star) warn.push('Base outline is not a simple round-ish shape; used zig-zag fill there.');
     if (s.Spiral && s.WallLoops > 1) warn.push('Wall loops > 1 only applies when Spiral is off.');
     var flow = opts.flow || null;
     var ztop_print = sl ? sl.rim[1] : (layers.length ? zt[layers.length - 1] : 0);
-    var moves = build_toolpath(layers, s, base_inner, wall_inner, zt, hs, flow, ztop_print), initials = null;
+    var moves = build_toolpath(layers, s, base_inner, wall_inner, zt, hs, flow, ztop_print, wall_pad), initials = null;
     if (sl) build_sloped_moves(moves, sl, s, layers.length, dx, dy, flow);
     var max_initials = 0;
     if (layers.length) for (var ni = 3; ni >= 1; ni--) {
@@ -2674,7 +2730,8 @@ var ClayCore = (function () {
     var info = ['Size: ' + fixed(w, 1) + ' x ' + fixed(dd2, 1) + ' x ' + fixed(zmax_print, 1) + ' mm (W x D x H)'];
     if (Math.abs(scale - 1) > 1e-6) info.push('Scaled to ' + fixed(scale * 100, 1) + '% of the model (all proportions kept)');
     info.push('Layers: ' + (layers.length + (sl ? sl.n : 0)) + ' (' + Math.min(s.BaseLayers, layers.length) + ' solid ' +
-      (s.ZigZag ? 'zig-zag' : (s.BaseWeave ? 'woven' : 'concentric')) + ' base) | spiral: ' + (s.Spiral && !s.TwoLines ? 'on' : 'off') + (s.TwoLines ? ' | walls: 2 lines' : ''));
+      (s.ZigZag ? 'zig-zag' : (s.BaseWeave ? 'woven' : 'concentric')) + ' base) | spiral: ' + (s.Spiral && !s.TwoLines ? 'on' : 'off') + (s.TwoLines ? ' | walls: 2 lines' : '') +
+      (npad ? ' | handle: wall doubled behind it (' + npad + ' layers, not spiral)' : ''));
     if (sl) {
       info.push('NON-PLANAR TOP: ' + sl.n + ' wall layers, ' + fixed(sl.thick[0], 2) + '-' + fixed(sl.thick[1], 2) + ' mm thick | rim ' +
         fixed(sl.rim[0], 1) + '-' + fixed(sl.rim[1], 1) + ' mm | top tilts up to ' + fixed(sl.tilt, 0) + ' deg');
@@ -2888,6 +2945,7 @@ var ClayShapes = (function () {
       return (2 * t3 - 3 * t2 + 1) * ys[k] + (t3 - 2 * t2 + t) * h[k] * m[k] + (-2 * t3 + 3 * t2) * ys[k + 1] + (t3 - t2) * h[k] * m[k + 1];
     };
   }
+  var HANDLE_MARGIN = 6;   // mm of flat strip either side of the handle (Dec 2026: was 3)
   function smoothstep(t) { t = t < 0 ? 0 : (t > 1 ? 1 : t); return t * t * (3 - 2 * t); }
   function frac(x) { return x - Math.floor(x); }
   // ---------- seeded gradient noise (for Coral) ----------
@@ -3134,7 +3192,8 @@ var ClayShapes = (function () {
       this.ft = Math.max(this.ft, 4); this.fb = Math.max(this.fb, 4);
     }
     // handle (round pieces only). The wall gets a flat landing strip on its +X side: a straight chord across
-    // the round wall, the handle's width plus 3 mm either side, from just below the bottom joint to just above
+    // the round wall, the handle's width plus HANDLE_MARGIN mm either side (Dec 2026: 3 -> 6 mm, Matt: more room
+    // to attach a hand-made handle), from just below the bottom joint to just above
     // the top one, blending back to round over 4 mm. The surface pattern and bead texture fade out around it.
     // The handle itself prints separately, lying flat: see handle_paths.
     this.R0 = R; this.handle = null;
@@ -3154,9 +3213,9 @@ var ClayShapes = (function () {
         throw new Error('The handle curves too tightly at its far end. Make it reach less far, move the joints further apart, or use fewer lines.');
       var rMin = Infinity;
       for (var hz = vBot - band; hz <= vTop + band; hz += 1) rMin = Math.min(rMin, R * this.sx(Math.max(0, Math.min(1, hz / this.Hb))));
-      if (hw / 2 + 3 > rMin * 0.6) throw new Error('The handle is too wide for this piece. Make the handle narrower or the piece wider.');
+      if (hw / 2 + HANDLE_MARGIN > rMin * 0.6) throw new Error('The handle is too wide for this piece. Make the handle narrower or the piece wider.');
       this.handle = { lw: hlw, lines: hn, band: band, width: hw, reach: reach, top: vTop, bot: vBot,
-        half: hw / 2 + 3, z0: vBot - band / 2 - 3, z1: vTop + band / 2 + 3, tr: 4,
+        half: hw / 2 + HANDLE_MARGIN, z0: vBot - band / 2 - 3, z1: vTop + band / 2 + 3, tr: 4,
         gripW: reach - band, gripH: vTop - vBot - band };
     }
     this.plane = null;
@@ -3364,6 +3423,12 @@ var ClayShapes = (function () {
     var t = z / c.h - 1, j = Math.floor(t), f = t - j, w = c.w, m = w.length - 1;   // w[0] is at height h
     if (j < 0) return w[0]; if (j >= m) return w[m];
     return w[j] + f * (w[j + 1] - w[j]);
+  };
+  // The thicker wall behind the handle (Dec 2026, Matt: the wall deformed when a handle was pressed on): where
+  // the flat strip is full height, the engine prints a second line just inside it. Printed mm, piece centre at 0.
+  Shape.prototype.handle_pad = function (K) {
+    var h = this.handle;
+    return h ? { z0: h.z0 * K, z1: h.z1 * K, half: h.half * K } : null;
   };
   // handle flat: how fully it is cut at height z (0 = round, 1 = full flat)
   Shape.prototype._hz = function (z) {
@@ -3607,7 +3672,7 @@ var ClayShapes = (function () {
   // freeform shaping and extra pattern layers: none of these are in the starting shapes, so a new shape starts clean
   var FREE_DEFAULTS = { oval: 0.75, depth_vary: false, depth_top: 1.0, pattern_where: 'ALL', pattern_mask: null, pattern_seed: 1, effects: [], sculpt: null,
     cage_on: false, cage_rings: 4, cage_points: 8, cage: null };
-  var HANDLE_DEFAULTS = { handle: false, handle_top: 14, handle_bot: 20, handle_reach: 30, handle_w: 14, handle_lines: 3, handle_n: 1, handle_batch: false };
+  var HANDLE_DEFAULTS = { handle: false, handle_top: 14, handle_bot: 20, handle_reach: 30, handle_w: 14, handle_lines: 3, handle_n: 1, handle_batch: false, handle_pad: true };
   // can this piece take a handle? Students: the shapes marked in LIMITS. Teachers: any round piece that doesn't stack.
   function handleCount() { return state.handle_batch ? Math.max(1, Math.round(state.handle_n || 1)) : 1; }   // batches are opt-in
   function handleable() {
@@ -3788,6 +3853,7 @@ var ClayShapes = (function () {
   document.getElementById('smoothInner').addEventListener('change', function (e) { state.smooth_inner = e.target.checked; changed(); });
   document.getElementById('handleOn').addEventListener('change', function (e) { state.handle = e.target.checked; changed(); });
   document.getElementById('handleBatch').addEventListener('change', function (e) { state.handle_batch = e.target.checked; changed(); });
+  document.getElementById('handlePad').addEventListener('change', function (e) { state.handle_pad = e.target.checked; changed(); });
   // Weave and Coral look right at quite different sizes from ribs or spirals, so picking one sets sizes that suit it
   // (about 22 mm per weave cell, 28 mm per coral branch, measured round the middle of the piece).
   function suggestSizes(o, kind) {
@@ -3979,6 +4045,7 @@ var ClayShapes = (function () {
     syncSlab();
     document.getElementById('handleOn').checked = !!state.handle;
     document.getElementById('handleBatch').checked = !!state.handle_batch;
+    document.getElementById('handlePad').checked = state.handle_pad !== false;
     document.getElementById('initials').value = state.initials || '';
     document.getElementById('cageOn').checked = !!state.cage_on;
     renderEffects();
@@ -4806,8 +4873,11 @@ var ClayShapes = (function () {
     var printed = tot * k(), mx = smoothMax(), on = !!(state.two_lines && state.smooth_inner) && printed > mx;
     return { f: on ? mx / printed : 1, printed: printed, max: mx };
   }
-  function spec() {
-    var pf = patternFit().f;
+  // pf: how much of each pattern depth to use. The piece itself always gets the full depth (Dec 2026: shrinking the
+  // patterns for a smooth inner line made deep and twisted patterns too faint to see, Matt 11 Dec); innerSpec() below
+  // builds the inner line's shape from the same spec with only the part of the patterns beyond what the lines allow.
+  function spec(pf) {
+    if (pf === undefined) pf = 1;
     var sp = { outline: state.outline, width: state.width, length: state.length, tip_width: state.tip_width, height: state.height,
       lobes: state.lobes, lobe_depth: state.lobe_depth, twist: state.twist, profile: state.profile, pattern: state.pattern,
       depth: state.depth * pf, depth_top: state.depth_vary ? state.depth_top * pf : null, repeats: state.repeats, pitch: state.pitch, fade_top: state.fade_top, fade_bottom: state.fade_bottom,
@@ -4822,8 +4892,15 @@ var ClayShapes = (function () {
         return { kind: e.kind, depth: e.depth * pf, depth_top: e.vary ? e.depth_top * pf : null, repeats: e.repeats, pitch: e.pitch, seed: e.seed, where: e.where, mask: e.where === 'PAINT' ? e.mask : null };
       }),
       sculpt: state.sculpt, cage: state.cage_on ? state.cage : null };
-    sp.coral_sharp = coralFit(sp).sharp;
+    sp.coral_sharp = coralFit(pf === 1 ? sp : spec(1)).sharp;   // the inner line's coral keeps the piece's sharpness
     return sp;
+  }
+  // Smooth inner line with deep patterns: the inside follows (1 - f) of every pattern, so the outer line carries the
+  // full depth and the gap between the two lines never grows by more than the lines' overlap. Null when the
+  // patterns are shallow enough for a fully smooth inside.
+  function innerSpec() {
+    var f = patternFit().f;
+    return f < 1 ? spec(1 - f) : null;
   }
   // Coral ridges as crisp as fit (Dec 2026, Matt: "could be a little more pronounced", "sharper only where it fits").
   // Sharper ridges have steeper sides, so each layer steps further from the one below. On the shape itself (before
@@ -4983,7 +5060,7 @@ var ClayShapes = (function () {
     rim: ['rim', 'tilt', 'drop', 'tab_h', 'wave_n', 'wave_d'],
     bead: ['bead', 'bead_amt', 'bead_n'],
     stack: ['stack_clear', 'stack_depth'],
-    handle: ['handle_top', 'handle_bot', 'handle_reach', 'handle_w', 'handle_lines', 'handle_n', 'handle_batch']
+    handle: ['handle_top', 'handle_bot', 'handle_reach', 'handle_w', 'handle_lines', 'handle_n', 'handle_batch', 'handle_pad']
   };
   document.querySelectorAll('[data-reset]').forEach(function (b) {
     b.addEventListener('click', function () {
@@ -5163,16 +5240,17 @@ var ClayShapes = (function () {
         return;
       }
       lastRes = C.generate(sh.clay_slicer(K), 0, sh.H * K, clayS(), { top: sh.clay_top(K), initials: state.slab ? '' : state.initials, flow: beadFn(sh),
-        inner_slicer: state.two_lines && state.smooth_inner ? sh.clay_slicer(K, true) : null,
+        inner_slicer: state.two_lines && state.smooth_inner ? (innerSpec() ? new S.Shape(innerSpec(), 400).clay_slicer(K) : sh.clay_slicer(K, true)) : null,
+        pad: sh.handle && state.handle_pad !== false ? sh.handle_pad(K) : null,
         note: 'FOR THE EAZAO POTTER X-1 CLAY PRINTER ONLY - do not run this file on any other printer',
         source: 'Clay Studio ' + (S.PRESETS[presetKey] ? S.PRESETS[presetKey].label : '') });
       lastKey = key;
       if (lastRes.ok && sh.stack && !sh.stack.ok) (lastRes.warnings = lastRes.warnings || []).push('STACK: shoulder too narrow');
       if (lastRes.ok && !TEACHER && steep > RIM_STUDENT) (lastRes.warnings = lastRes.warnings || []).push('RIM: ' + Math.round(steep));
       var pfit = patternFit();
-      if (lastRes.ok && pfit.f < 1)            // smooth inner line: the patterns were fitted to keep the two lines touching
-        lastRes.info += '\nSmooth inner line: patterns made shallower to fit, ' + pfit.printed.toFixed(1) + ' mm -> ' + pfit.max.toFixed(2) +
-          ' mm deep (printed), so the two lines keep touching. Your pattern settings are unchanged; turn the option off for full depth.';
+      if (lastRes.ok && pfit.f < 1)            // smooth inner line with deep patterns: the inside follows part of them
+        lastRes.info += '\nSmooth inner line: the patterns are ' + pfit.printed.toFixed(1) + ' mm deep (printed), more than the ' + pfit.max.toFixed(2) +
+          ' mm the two lines can be apart and still touch, so the inside follows ' + Math.round(100 * (1 - pfit.f)) + '% of them. The outside keeps the full depth.';
       var cfit = coralCache.val;
       if (lastRes.ok && cfit && cfit.limit > 0)        // coral: how crisp the ridges could be made within the overhang limit
         lastRes.info += '\nCoral ridges: ' + (cfit.max <= 0 ? 'kept soft (the piece is already near the overhang limit)'
@@ -5354,7 +5432,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.12.11';
+  var APP_VERSION = '2026.12.11c';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),
@@ -5542,6 +5620,7 @@ var ClayShapes = (function () {
     cage: 'Shapes the whole piece with a few dots, as well as the side shape. Each dot bulges or pinches the wall around it, and the wall blends smoothly between dots. Dots on the top ring also lift or drop the rim, which the printer builds directly with tilted layers.',
     sculpt: 'Brush over the 3D picture to press the wall in or pull it out. Use Smooth to soften bumps that come out too sharp. Big, gentle changes print best in wet clay.',
     adaptive: 'Uses thinner layers only where the wall flares out or in, for better support and a smoother surface. Takes a little longer to print.',
+    handlePad: 'Prints a second line just inside the flat strip where the handle goes, so the wall there is about 5 mm thick instead of 3. That gives you something solid to score and press a handle onto without denting the piece. Those layers can’t spiral; their start points sit at the edges of the strip, under the handle. On by default.',
     batch: 'Puts several copies of this handle in one print file, built up together layer by layer, so one plate makes a class set or spares. Off unless you turn it on, so a normal print is one handle.',
     handle: 'Adds a flat, smooth strip to one side of the piece and makes a handle to fit it, with its own print file. The handle prints lying flat, and you join it on with slip when both are leather-hard.'
   };
