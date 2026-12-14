@@ -5,6 +5,8 @@ checks the 3D view does not resize after a stroke (the cause of the old "flash")
 even in advanced settings, that a student's wave slider stops short of that, that a reload brings the design back,
 that a picture on the wall uploads, prints and reopens from its print file,
 that wavy layers print with the student rise limit applied, and that a chosen layer height prints.
+Robot arm printer (Dec 2026, teacher-only): its own settings, plastic, file name/header/design, the steep-rim note,
+Check a print file, settings kept over a reload, and back to clay when advanced settings go off.
 Fails on any page error.
 """
 import sys, os
@@ -174,6 +176,40 @@ with sync_playwright() as p:
     pg.click('#advToggle'); pg.wait_for_timeout(600)
     setn('wave_n', 8); setn('wave_d', 30); pg.wait_for_timeout(2500)
     if 'Not printable' not in pg.inner_text('#status') or not pg.is_disabled('#dlG'): fails.append('steep rim was not refused in advanced settings')
+    # robot arm printer (Dec 2026): teacher-only, its own settings, plastic files for robot_print.py
+    if pg.evaluate("() => !!document.querySelector('#printer button[data-v=ARM]').offsetParent"): pg.click('#advToggle'); pg.wait_for_timeout(600)
+    if pg.evaluate("() => !!document.querySelector('#printer button[data-v=ARM]').offsetParent"): fails.append('arm printer choice shown to students')
+    pg.click('#advToggle'); pg.wait_for_timeout(600)                       # teacher on
+    arm = lambda: pg.evaluate("() => { document.getElementById('printerBox').open = true; document.querySelector('#printer button[data-v=ARM]').click(); }")
+    arm(); pg.wait_for_timeout(1500)
+    pick(pg, 'ESPRESSO'); pg.wait_for_timeout(2000)
+    if (pg.input_value('#in_LayerH'), pg.input_value('#in_LineW')) != ('0.5', '1.1'): fails.append('arm settings not swapped in: %s / %s' % (pg.input_value('#in_LayerH'), pg.input_value('#in_LineW')))
+    if pg.evaluate("() => !!document.querySelector('[data-num=Mix]').offsetParent"): fails.append('clay mix shown for the arm')
+    if 'on the robot arm' not in pg.inner_text('#status').split('\n')[0] or ' g' not in pg.inner_text('#status'): fails.append('arm status bar: ' + pg.inner_text('#status')[:80])
+    pg.evaluate("() => document.querySelector('#material button[data-v=PETG]').click()"); pg.wait_for_timeout(1500)
+    with pg.expect_download() as d: pg.evaluate("() => document.getElementById('dlG').click()")
+    aname, apath = d.value.suggested_filename, d.value.path(); ga = open(apath, encoding='utf-8').read()
+    if not aname.endswith('_arm.gcode'): fails.append('arm file name: ' + aname)
+    if 'UFACTORY Lite 6' not in ga[:400] or 'PETG at 240' not in ga[:600]: fails.append('arm file header: ' + ga[:200])
+    if 'M163' in ga or 'G28' in ga: fails.append('arm file has clay printer commands')
+    if '; CSD ' not in ga: fails.append('arm file has no design inside')
+    pick(pg, 'TULIP'); pg.wait_for_timeout(2500)
+    if 'cone' not in pg.inner_text('#status'): fails.append('no nozzle-tip note on the arm tulip')
+    pg.evaluate("() => document.querySelector('#printer button[data-v=CLAY]').click()"); pg.wait_for_timeout(1500)
+    with pg.expect_file_chooser() as fc: pg.evaluate("() => document.getElementById('openGcode').click()")
+    fc.value.set_files(apath); pg.wait_for_timeout(1500)
+    if 'robot arm file' not in pg.inner_text('#gvStats'): fails.append('check a print file did not recognise the arm file')
+    pg.click('#gvOpen'); pg.wait_for_timeout(2000)
+    if 'Robot arm' not in pg.inner_text('#printerName') or pg.evaluate("() => document.querySelector('.chip[aria-pressed=true]').dataset.preset") != 'ESPRESSO':
+        fails.append('opening the arm file did not bring back the espresso cup on the arm')
+    setn('Speed', 25); pg.wait_for_timeout(800)
+    pg.reload(); pg.wait_for_timeout(2500)
+    pg.click('#advToggle'); pg.wait_for_timeout(600); arm(); pg.wait_for_timeout(2000)
+    kept = (pg.input_value('#in_Speed'), pg.input_value('#in_LayerH'), pg.evaluate("() => document.querySelector('#material button[aria-pressed=true]').dataset.v"))
+    if kept != ('25', '0.5', 'PETG'): fails.append('arm settings not kept over a reload: %s' % (kept,))
+    pg.click('#advToggle'); pg.wait_for_timeout(1500)                      # advanced off: back to the clay printer
+    if 'Clay printer' not in pg.inner_text('#printerName') or pg.input_value('#in_LayerH') != '1': fails.append('advanced settings off did not go back to the clay printer')
+    if 'on the robot arm' in pg.inner_text('#status'): fails.append('student status still says robot arm')
     b.close()
 for f in fails: print('FAIL', f)
 for e in errs: print('PAGE ERROR', e)

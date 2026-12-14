@@ -267,7 +267,7 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
 <body>
 <div class="app">
   <header>
-    <h1 class="brand">Clay Studio<small>for the Eazao Potter X-1 clay printer only</small></h1>
+    <h1 class="brand">Clay Studio<small id="brandSub">for the Eazao Potter X-1 clay printer only</small></h1>
     <span class="teacher-badge" id="teacherBadge" hidden>Advanced settings on: limits are warnings only</span>
     <div class="starts" role="group" aria-label="Start from">
       <span>Start from</span>
@@ -560,15 +560,28 @@ h3.sub { font-size: 15px; margin: 14px 0 2px; }
         <label class="check sub"><input type="checkbox" id="smoothInner"> Smooth inner line <span class="hint">(pattern only on the outside; with deep patterns the inside follows just enough of them to keep the lines touching)</span></label>
         <div class="teacher-only" data-num="wall_gap" data-label="Two-line spacing" data-unit="% of line" data-hint="lower = lines overlap more" data-min="50" data-max="90" data-step="1"></div>
       </details>
+      <details class="teacher-only" id="printerBox">
+        <summary>Printer: <span id="printerName">Clay printer</span></summary>
+        <div class="seg" id="printer" role="group" aria-label="Printer">
+          <button data-v="CLAY">Clay printer (Eazao Potter X-1)</button><button data-v="ARM">Robot arm (plastic)</button>
+        </div>
+        <div class="only-arm">
+          <div class="seg" id="material" role="group" aria-label="Plastic">
+            <button data-v="PLA">PLA</button><button data-v="PETG">PETG</button>
+          </div>
+          <p class="note" id="armNote"></p>
+        </div>
+        <p class="note only-clay">Every shape can also print in plastic on the robot arm (UFACTORY Lite 6, 1.0 mm nozzle). The arm’s settings below are kept separately from the clay printer’s.</p>
+      </details>
       <details class="teacher-only">
-        <summary>Clay printer</summary>
-        <div data-num="shrink" data-label="Clay shrinkage" data-unit="%" data-min="0" data-max="20" data-step="0.5"></div>
+        <summary id="printerSetSummary">Clay printer settings</summary>
+        <div class="only-clay" data-num="shrink" data-label="Clay shrinkage" data-unit="%" data-min="0" data-max="20" data-step="0.5"></div>
         <div data-num="LayerH" data-label="Layer height" data-unit="mm" data-min="0.4" data-max="1" data-step="0.05"></div>
         <div data-num="LineW" data-label="Line width" data-unit="mm" data-min="1.5" data-max="4" data-step="0.1"></div>
         <div data-num="Speed" data-label="Speed" data-unit="mm/s" data-min="10" data-max="40" data-step="1"></div>
-        <div data-num="Mix" data-label="Clay flow (M163 mix)" data-hint="higher = less clay" data-min="0.7" data-max="0.95" data-step="0.01"></div>
+        <div class="only-clay" data-num="Mix" data-label="Clay flow (M163 mix)" data-hint="higher = less clay" data-min="0.7" data-max="0.95" data-step="0.01"></div>
         <div data-num="BaseLayers" data-label="Solid base layers" data-min="0" data-max="6" data-step="1"></div>
-        <label class="check"><input type="checkbox" id="slab"> Print onto a slab <span class="hint">(no base)</span></label>
+        <label class="check only-clay"><input type="checkbox" id="slab"> Print onto a slab <span class="hint">(no base)</span></label>
         <p class="note" id="slabNote" hidden>The wall prints straight onto a slab you made. Touch off Z on top of the slab. Keep the slab flat and an even thickness, and let it reach about 10 mm past the piece all round (the priming loop prints 5 mm out). Initials are off: stamp the slab instead.</p>
         <div data-num="SkirtLaps" data-label="Priming loop laps" data-hint="0 = off" data-min="0" data-max="3" data-step="1"></div>
         <div data-num="FirstSpeed" data-label="First layer speed" data-unit="mm/s" data-min="8" data-max="40" data-step="1"></div>
@@ -1751,10 +1764,16 @@ var ClayCore = (function () {
     'G1 F1500 E2', 'G92 E0 ;The extruder is forced to zero again', 'M302', 'M163 S0 P0.85 ;Set Mix Factor',
     'M163 S1 P0.15 ;Set Mix Factor', 'M164 S0'];
   var EAZAO_END = ['G92 Z0 E0', 'G1 F1500 Z10 E-2', 'M82', 'M84 ;steppers off'];
+  // Dec 2026: Printer 'ARM' = the UFACTORY Lite 6 robot arm printing plastic (RobotArmPrinter repo, robot_print.py on
+  // the Pi). robot_print.py reads G0/G1 X Y Z E F, G90/G91, M82/M83 and G92 E in the bed frame (origin at the
+  // calibrated corner) and does its own heating, fan, hops and retraction, so the file starts and ends with nothing else.
+  var ARM_START = ['G21 ;millimetres', 'G90 ;absolute positions (bed frame: origin at the calibrated corner)', 'M82 ;absolute E'];
+  var ARM_END = [];
+  var PLASTIC_DENSITY = 1.25;                            // g/cm3, between PLA (1.24) and PETG (1.27)
   var DEFAULTS = { LayerH: 1.0, LineW: 3.0, Flow: 1.0, FilDia: 1.75, Speed: 25.0, Mix: 0.85, BaseLayers: 3,
     ZigZag: false, BaseWeave: false, TwoLines: false, WallLoops: 1, Spacing: 1.0, Spiral: true, Center: true, BedX: 167.0, BedY: 167.0, BedZ: 280.0,
     MaxStep: 50.0, AutoFix: false, Height: 0.0, Adaptive: false, AdaptMin: 0.6, AdaptStep: 0.75,
-    SkirtLaps: 0, SkirtGap: 5.0, FirstSpeed: 0, WallGap: 0.7 };
+    SkirtLaps: 0, SkirtGap: 5.0, FirstSpeed: 0, WallGap: 0.7, Printer: 'CLAY' };
 
   function mod(a, n) { return ((a % n) + n) % n; }
   function pyRound(x) {                       // Python 3 round(): halves go to even
@@ -2176,7 +2195,9 @@ var ClayCore = (function () {
   function moves_to_gcode(moves, start_lines, end_lines, s, header) {
     var area = Math.PI * Math.pow(s.FilDia * 0.5, 2), e_per_mm = s.Flow * s.LayerH * s.LineW / area;
     var F = pyRound(s.Speed * 60), Ft = FEED_XY_TRAVEL, LineW = s.LineW;
-    var g = ['; ---- Clay G-code (clay_core ' + VERSION + ') - Eazao Potter X-1 ----'];
+    var arm = s.Printer === 'ARM';
+    var g = [arm ? '; ---- Plastic G-code (clay_core ' + VERSION + ') - UFACTORY Lite 6 robot arm (robot_print.py) ----'
+      : '; ---- Clay G-code (clay_core ' + VERSION + ') - Eazao Potter X-1 ----'];
     header.forEach(function (h) { g.push('; ' + h); });
     g.push('; layer ' + fmt(s.LayerH) + ' mm | line ' + fmt(LineW) + ' mm | flow ' + fmt(s.Flow) + ' | speed ' +
       fmt(s.Speed) + ' mm/s | E/mm ' + fixed(e_per_mm, 4));
@@ -2209,6 +2230,12 @@ var ClayCore = (function () {
             if (far) g.push('G1 F' + Ft + ' E' + fixed(e, 5));
           } else if (Math.abs(z - cz) > 1e-6) {
             g.push('G0 F' + Ft + ' X' + fmt(x) + ' Y' + fmt(y) + ' Z' + fmt(z));
+          } else if (arm) {
+            // the arm: a hop this short (base ring to base ring) is printed as a short join. robot_print.py stops,
+            // lifts and retracts at every travel, and on a solid base the join is covered by the next ring anyway.
+            e += d * e_per_mm;
+            g.push('G1 F' + (first ? Ffirst : F) + ' X' + fmt(x) + ' Y' + fmt(y) + ' E' + fixed(e, 5));
+            ptime += d / ((first ? Ffirst : F) / 60); plen += d; d = 0;
           } else {
             g.push('G0 F' + Ft + ' X' + fmt(x) + ' Y' + fmt(y));
           }
@@ -2756,6 +2783,7 @@ var ClayCore = (function () {
     s.SkirtLaps = Math.max(0, Math.trunc(Number(s.SkirtLaps)));
     s.WallLoops = Math.max(1, Math.trunc(Number(s.WallLoops)));
     ['ZigZag', 'BaseWeave', 'TwoLines', 'Spiral', 'Center', 'AutoFix', 'Adaptive'].forEach(function (k2) { s[k2] = !!s[k2]; });
+    s.Printer = String(s.Printer).toUpperCase() === 'ARM' ? 'ARM' : 'CLAY';
     return s;
   }
 
@@ -2916,7 +2944,8 @@ var ClayCore = (function () {
         skirt_note = 'Priming loop: ' + sk.laps + ' lap(s) ' + fmt(s.SkirtGap) + ' mm out from the piece - peel it away after printing';
       } else skirt_note = 'Priming loop skipped: ' + sk.reason;
     }
-    var start_lines = set_mix(opts.start || EAZAO_START, s.Mix), end_lines = opts.end || EAZAO_END;
+    var arm = s.Printer === 'ARM';
+    var start_lines = arm ? (opts.start || ARM_START) : set_mix(opts.start || EAZAO_START, s.Mix), end_lines = opts.end || (arm ? ARM_END : EAZAO_END);
     var xs = [], ys = [];
     var inSkirt = false;          // the piece's own size, not counting the priming loop
     moves.forEach(function (m) {
@@ -2932,7 +2961,10 @@ var ClayCore = (function () {
       warn.push('OFF THE BED: X ' + fixed(bx[0], 1) + '..' + fixed(bx[1], 1) + ', Y ' + fixed(by[0], 1) + '..' + fixed(by[1], 1) +
         ' (bed ' + gfmt(s.BedX) + 'x' + gfmt(s.BedY) + '). Make it smaller or turn Centre on.');
     if (zmax_print > s.BedZ) warn.push('TOO TALL: ' + fixed(zmax_print, 1) + ' mm (max ' + gfmt(s.BedZ) + ').');
-    if (LayerH < 0.4 || LayerH > 1.0) warn.push('Layer height ' + fixed(LayerH, 2) + " is outside the Potter's 0.4-1.0 mm range.");
+    if (arm) {
+      if (LayerH < 0.2 || LayerH > 0.8) warn.push('Layer height ' + fixed(LayerH, 2) + ' mm is outside 0.2-0.8 mm, the range for the 1.0 mm nozzle on the arm.');
+      if (s.LineW < 0.9 || s.LineW > 1.6) warn.push('Line width ' + fixed(s.LineW, 2) + ' mm is outside 0.9-1.6 mm, the range for the 1.0 mm nozzle on the arm.');
+    } else if (LayerH < 0.4 || LayerH > 1.0) warn.push('Layer height ' + fixed(LayerH, 2) + " is outside the Potter's 0.4-1.0 mm range.");
     if (Math.max(w, dd2) < 30) warn.push('Very small piece (' + fixed(Math.max(w, dd2), 0) + ' mm wide): details smaller than the ' +
       fixed(s.LineW, 1) + ' mm line will disappear.');
     var base_w = layers.length ? (function () { var a = minmax(layers[0].map(function (p) { return p[0]; })); return a[1] - a[0]; })() : 999;
@@ -2947,7 +2979,8 @@ var ClayCore = (function () {
         ' deg). Try: Auto-fix overhangs, a lower layer height, less twist/flare - see the red points.');
     }
     if (multi) warn.push(multi + ' layer(s) had more than one separate piece; only the largest is printed.');
-    if (s.Speed < 10 || s.Speed > 40) warn.push('Speed ' + gfmt(s.Speed) + " mm/s is outside the Potter's 10-40 mm/s range.");
+    if (arm) { if (s.Speed < 5 || s.Speed > 40) warn.push('Speed ' + gfmt(s.Speed) + ' mm/s is outside 5-40 mm/s, the range tried on the arm so far.'); }
+    else if (s.Speed < 10 || s.Speed > 40) warn.push('Speed ' + gfmt(s.Speed) + " mm/s is outside the Potter's 10-40 mm/s range.");
     var t_min = (gr[4] + tlen / 25.0) / 60.0;
     var info = ['Size: ' + fixed(w, 1) + ' x ' + fixed(dd2, 1) + ' x ' + fixed(zmax_print, 1) + ' mm (W x D x H)'];
     if (Math.abs(scale - 1) > 1e-6) info.push('Scaled to ' + fixed(scale * 100, 1) + '% of the model (all proportions kept)');
@@ -2958,12 +2991,15 @@ var ClayCore = (function () {
       info.push((sl.guided ? 'WAVY LAYERS: ' + sl.guided + ' guide ring' + (sl.guided > 1 ? 's' : '') + (sl.lh ? ', layer height set up the piece' : '') + ', '
         : (sl.lh ? 'LAYER HEIGHT SET UP THE PIECE: ' : 'NON-PLANAR TOP: ')) + sl.n + ' wall layers, ' + fixed(sl.thick[0], 2) + '-' + fixed(sl.thick[1], 2) + ' mm thick | rim ' +
         fixed(sl.rim[0], 1) + '-' + fixed(sl.rim[1], 1) + ' mm | ' + (sl.guided || sl.lh ? 'layers tilt' : 'top tilts') + ' up to ' + fixed(sl.tilt, 0) + ' deg');
-      if (sl.thick[0] < 0.4) warn.push((sl.guided ? 'Wavy layers' : (sl.lh ? 'Layer height' : 'Non-planar top')) + ': thinnest layers are ' + fixed(sl.thick[0], 2) +
+      if (arm ? sl.thick[0] < 0.4 * LayerH : sl.thick[0] < 0.4) warn.push(arm ? (sl.guided ? 'Wavy layers' : (sl.lh ? 'Layer height' : 'Non-planar top')) +
+        ': thinnest layers are ' + fixed(sl.thick[0], 2) + ' mm, under 40% of the ' + fmt(LayerH) + ' mm layer: the nozzle may scrape the layer below. Use a gentler slope.' : (sl.guided ? 'Wavy layers' : (sl.lh ? 'Layer height' : 'Non-planar top')) + ': thinnest layers are ' + fixed(sl.thick[0], 2) +
         ' mm' + (sl.guided || sl.lh ? '' : ' (low side)') + '. Below ~0.4 mm the clay smears - use a gentler slope.');
       if (sl.tilt > 25) warn.push((sl.guided || sl.lh ? 'Layers tilt' : 'Top tilts') + ' up to ' + fixed(sl.tilt, 0) + ' deg. Check the nozzle body clears the high side of the rim.');
       if (s.AutoFix) warn.push('Auto-fix overhangs only applies to the flat base, not the non-planar walls.');
     }
-    info.push('Clay path: ' + fixed(plen / 1000, 1) + ' m | est. time: ' + fixed(t_min, 0) + ' min');
+    var plastic_g = gr[3] * Math.PI * Math.pow(s.FilDia * 0.5, 2) / 1000 * PLASTIC_DENSITY;
+    info.push(arm ? 'Plastic path: ' + fixed(plen / 1000, 1) + ' m | filament ' + fixed(gr[3] / 1000, 1) + ' m (~' + fixed(plastic_g, 0) + ' g) | est. time: ' + fixed(t_min, 0) + ' min'
+      : 'Clay path: ' + fixed(plen / 1000, 1) + ' m | est. time: ' + fixed(t_min, 0) + ' min');
     info.push('Largest layer step: ' + fixed(max_step, 1) + ' mm (' + fixed(100 * max_step / s.LineW, 0) + '% of line, ~' +
       fixed(Math.atan2(max_step, LayerH) * 180 / Math.PI, 0) + ' deg) | limit ' + fixed(limit, 1) + ' mm (~' +
       fixed(Math.atan2(limit, LayerH) * 180 / Math.PI, 0) + ' deg at ' + fmt(LayerH) + ' mm layers)');
@@ -2974,12 +3010,12 @@ var ClayCore = (function () {
     if (initials) info.push('Initials: ' + initials.text + ', ' + fixed(initials.height, 0) + ' mm tall, grooved ' + fmt(LayerH) +
       ' mm into the bottom layer (read them with the piece tipped forward onto its rim); one extra base layer added above them');
     info.push('Bed position: X ' + fixed(bx[0], 1) + '..' + fixed(bx[1], 1) + '  Y ' + fixed(by[0], 1) + '..' + fixed(by[1], 1));
-    if (s.Mix !== null) info.push('M163 mix: S0 ' + fmt(s.Mix) + ' / S1 ' + fmt(1 - s.Mix));
+    if (s.Mix !== null && s.Printer !== 'ARM') info.push('M163 mix: S0 ' + fmt(s.Mix) + ' / S1 ' + fmt(1 - s.Mix));
     if (warn.length) { info.push('WARNINGS:'); warn.forEach(function (x) { info.push('- ' + x); }); }
     else info.push('Checks: OK');
     return { gcode: gr[0], moves: moves, info: info.join('\n'), ok: true, warnings: warn, size: [w, dd2, zmax_print],
       scale: scale, overhangs: overhangs, minutes: t_min, clay_m: plen / 1000, initials: initials, max_initials: max_initials,
-      clay_ml: gr[3] * Math.PI * Math.pow(s.FilDia * 0.5, 2) / 1000 };
+      clay_ml: gr[3] * Math.PI * Math.pow(s.FilDia * 0.5, 2) / 1000, plastic_g: plastic_g, printer: s.Printer };
   }
 
   // A flat piece printed on its own (a mug handle): the same outline every layer, stacked straight up to
@@ -3052,7 +3088,8 @@ var ClayCore = (function () {
     var w = bx[1] - bx[0], dd = by[1] - by[0], zmax = nlay * s.LayerH;
     var header = (opts.note ? [opts.note] : []).concat(['source: ' + (opts.source || 'flat piece'),
       'size: ' + fixed(w, 1) + ' x ' + fixed(dd, 1) + ' x ' + fixed(zmax, 1) + ' mm']);
-    var gr = moves_to_gcode(moves, set_mix(opts.start || EAZAO_START, s.Mix), opts.end || EAZAO_END, s, header);
+    var gr = moves_to_gcode(moves, s.Printer === 'ARM' ? (opts.start || ARM_START) : set_mix(opts.start || EAZAO_START, s.Mix),
+      opts.end || (s.Printer === 'ARM' ? ARM_END : EAZAO_END), s, header);
     if (bx[0] < 0 || bx[1] > s.BedX || by[0] < 0 || by[1] > s.BedY)
       warn.push('OFF THE BED: X ' + fixed(bx[0], 1) + '..' + fixed(bx[1], 1) + ', Y ' + fixed(by[0], 1) + '..' + fixed(by[1], 1) +
         ' (bed ' + gfmt(s.BedX) + 'x' + gfmt(s.BedY) + ').');
@@ -3060,15 +3097,16 @@ var ClayCore = (function () {
     var info = ['Size: ' + fixed(w, 1) + ' x ' + fixed(dd, 1) + ' x ' + fixed(zmax, 1) + ' mm (W x D x H), printed lying flat',
       (G.length > 1 ? G.length + ' pieces, built up together. ' : '') + 'Layers: ' + nlay + ', every one the same: ' +
         P0.filter(function (p) { return p.closed; }).length + ' loop(s)' + (open ? ' and one middle stroke' : '') + (G.length > 1 ? ' each' : ''),
-      'Clay path: ' + fixed(gr[1] / 1000, 1) + ' m | est. time: ' + fixed(t_min, 0) + ' min'];
+      (s.Printer === 'ARM' ? 'Plastic path: ' : 'Clay path: ') + fixed(gr[1] / 1000, 1) + ' m | est. time: ' + fixed(t_min, 0) + ' min'];
     if (skirt_note) info.push(skirt_note);
     if (s.FirstSpeed && s.FirstSpeed > 0 && Math.abs(s.FirstSpeed - s.Speed) > 1e-9) info.push('First layer printed at ' + fmt(s.FirstSpeed) + ' mm/s so it settles evenly');
     info.push('Bed position: X ' + fixed(bx[0], 1) + '..' + fixed(bx[1], 1) + '  Y ' + fixed(by[0], 1) + '..' + fixed(by[1], 1));
-    if (s.Mix !== null) info.push('M163 mix: S0 ' + fmt(s.Mix) + ' / S1 ' + fmt(1 - s.Mix));
+    if (s.Mix !== null && s.Printer !== 'ARM') info.push('M163 mix: S0 ' + fmt(s.Mix) + ' / S1 ' + fmt(1 - s.Mix));
     if (warn.length) { info.push('WARNINGS:'); warn.forEach(function (x) { info.push('- ' + x); }); }
     else info.push('Checks: OK');
     return { gcode: gr[0], moves: moves, info: info.join('\n'), ok: true, warnings: warn, size: [w, dd, zmax], layers: nlay, placed: G, count: G.length,
-      minutes: t_min, clay_m: gr[1] / 1000, clay_ml: gr[3] * Math.PI * Math.pow(s.FilDia * 0.5, 2) / 1000 };
+      minutes: t_min, clay_m: gr[1] / 1000, clay_ml: gr[3] * Math.PI * Math.pow(s.FilDia * 0.5, 2) / 1000,
+      plastic_g: gr[3] * Math.PI * Math.pow(s.FilDia * 0.5, 2) / 1000 * PLASTIC_DENSITY, printer: s.Printer };
   }
 
   function preview_paths(moves) {
@@ -4199,6 +4237,20 @@ var ClayShapes = (function () {
   var STUDENT_STEP = 35;   // % of the line: the steepest per-layer lean students may print
   var CLAY_DEFAULTS = { shrink: 12, LayerH: 1, LineW: 3, Speed: 20, Mix: 0.85, BaseLayers: 3, MaxStep: TEACHER ? 45 : STUDENT_STEP,
     Spiral: true, fdm: 'WALLED', wall: 1.6, floor: 2, view: 'SHAPE', initials: '', adaptive: true, SkirtLaps: 2, FirstSpeed: 15, wall_gap: 70 };   // Dec 2026: 25 mm/s made the feed grind; two lines 85% apart didn't fuse
+  // Dec 2026: the robot arm (UFACTORY Lite 6, Rapido hotend, 1.0 mm nozzle, plastic). Teacher-only for now. Line width and
+  // layer height match robot_print.py's 1.0 nozzle preset; speeds, temperatures and fan are first guesses until test prints.
+  var ARM_DEFAULTS = { shrink: 0, LayerH: 0.5, LineW: 1.1, Speed: 20, Mix: 0.85, BaseLayers: 4, MaxStep: 50, Spiral: true, adaptive: true,
+    SkirtLaps: 2, FirstSpeed: 10, wall_gap: 70 };
+  var ARM_BED = { x: 230.1, y: 212.4, z: 150 };          // bed.json on the Pi (Dec 2 calibration); z = a cautious height until reach is checked
+  var ARM_RANGES = { LayerH: [0.2, 0.8, 0.05], LineW: [0.9, 1.6, 0.05], Speed: [5, 40, 1], FirstSpeed: [5, 40, 1], BaseLayers: [0, 8, 1], MaxStep: [20, 80, 1] };
+  var ARM_TILT = 28;                                       // deg: a flat-on nozzle tip cone (about 30 deg) clips layers tilted more than this
+  var MATERIALS = {
+    PLA: { temp: 215, fan: 0.6, note: 'PLA: the easier one to start with' },
+    PETG: { temp: 240, fan: 0.3, note: 'PETG: slower fan, and expect a little stringing on travels' } };
+  var PRINTER_STORE = 'clayStudio.printer.v1';
+  var printer = 'CLAY', material = 'PLA', printerVals = { CLAY: null, ARM: null };
+  function isArm() { return printer === 'ARM'; }
+  function printerDefaults() { return isArm() ? ARM_DEFAULTS : CLAY_DEFAULTS; }
   var presetKey = 'ESPRESSO';
   var ALL_PATTERNS = ['NONE', 'RIBS', 'SPIRAL', 'BANDS', 'BUBBLES', 'DIAMONDS', 'SCALLOPS', 'WEAVE', 'CORAL', 'IMAGE'];
   // what students can change for each starting shape (ranges in finished mm)
@@ -4305,6 +4357,7 @@ var ClayShapes = (function () {
       ? 'Advanced settings are on. Turn this off before handing the computer back to a student.'
       : 'Unlocks every shape option, the printer settings and plastic STL files. Safety limits become warnings only. Needs the code.';
     if (on && state.MaxStep === STUDENT_STEP) state.MaxStep = 45;
+    if (!on && isArm()) setPrinter('CLAY', true);          // the arm is teacher-only for now
     applyLimits(); syncAll(); changed();
   }
   document.getElementById('advToggle').addEventListener('change', function (e) {
@@ -4380,6 +4433,50 @@ var ClayShapes = (function () {
         syncAll(); changed();
       });
     });
+  }
+  // Printer choice (teacher-only for now). Each printer keeps its own settings; switching swaps them in and out.
+  var CLAY_RANGES = {};
+  Object.keys(ARM_RANGES).forEach(function (k) { if (numEls[k]) CLAY_RANGES[k] = [origRange[k][0], origRange[k][1], Number(numEls[k][0].step)]; });
+  function savePrinter() {
+    try { localStorage.setItem(PRINTER_STORE, JSON.stringify({ material: material, ARM: printerVals.ARM })); } catch (e) { }
+  }
+  function printerKeyVals() { var v = {}; PRINTER_KEYS.forEach(function (k) { v[k] = state[k]; }); return v; }
+  function setPrinter(p, quiet) {
+    p = p === 'ARM' ? 'ARM' : 'CLAY';
+    if (p !== printer) {
+      printerVals[printer] = printerKeyVals();
+      printer = p;
+      var next = printerVals[p] || printerDefaults();
+      PRINTER_KEYS.forEach(function (k) { state[k] = next[k]; });
+    }
+    Object.keys(CLAY_RANGES).forEach(function (k) {
+      var r = isArm() ? ARM_RANGES[k] : CLAY_RANGES[k];
+      origRange[k] = [r[0], r[1]];
+      numEls[k].forEach(function (el) { el.step = r[2]; });
+    });
+    if (isArm()) printerVals.ARM = printerKeyVals();
+    savePrinter(); drawBed();
+    if (!quiet) { applyLimits(); syncAll(); changed(); }
+  }
+  (function () {                                            // the arm's last settings and plastic, kept on this computer
+    try {
+      var rec = JSON.parse(localStorage.getItem(PRINTER_STORE) || 'null');
+      if (rec && MATERIALS[rec.material]) material = rec.material;
+      if (rec && rec.ARM) {                                // ARM_DEFAULTS has every printer key (PRINTER_KEYS isn't defined yet here)
+        var v = {}; Object.keys(ARM_DEFAULTS).forEach(function (k) { v[k] = (typeof rec.ARM[k] === typeof ARM_DEFAULTS[k]) ? rec.ARM[k] : ARM_DEFAULTS[k]; });
+        printerVals.ARM = v;
+      }
+    } catch (e) { }
+  })();
+  document.querySelectorAll('#printer button').forEach(function (b) {
+    b.addEventListener('click', function () { if (TEACHER) setPrinter(b.dataset.v); });
+  });
+  document.querySelectorAll('#material button').forEach(function (b) {
+    b.addEventListener('click', function () { material = b.dataset.v; savePrinter(); syncAll(); changed(); });
+  });
+  function armSettingsText() {
+    var m = MATERIALS[material];
+    return 'nozzle 1.0 mm, head Rapido 2 UHF, ' + material + ' at ' + m.temp + ' \u00b0C, part fan ' + m.fan + ', tilt off';
   }
   segBind('outline', 'outline'); segBind('rim', 'rim'); segBind('fdm', 'fdm'); segBind('viewmode', 'view'); segBind('bead', 'bead');
   segBind('patWhere', 'pattern_where');
@@ -4671,6 +4768,15 @@ var ClayShapes = (function () {
 
   function showHide() {
     function vis(sel, on) { document.querySelectorAll(sel).forEach(function (e) { e.style.display = on ? '' : 'none'; }); }
+    vis('.only-arm', isArm()); vis('.only-clay', !isArm());
+    document.getElementById('brandSub').textContent = isArm() ? 'printing in plastic on the robot arm (teacher only, first tests)' : 'for the Eazao Potter X-1 clay printer only';
+    document.querySelectorAll('#printer button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === printer); });
+    document.querySelectorAll('#material button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === material); });
+    document.getElementById('printerName').textContent = isArm() ? 'Robot arm, ' + material : 'Clay printer';
+    document.getElementById('printerSetSummary').textContent = isArm() ? 'Robot arm settings' : 'Clay printer settings';
+    document.getElementById('armNote').innerHTML = 'Set these on the robot panel’s 3D print page: <b>' + esc(armSettingsText()) + '</b>. ' +
+      esc(MATERIALS[material].note) + '. These temperatures and the speeds here are first guesses until test prints. ' +
+      'Plastic doesn’t shrink, so the piece prints at its finished size, centred on the arm’s bed. Open the windows or run a fan: there’s no enclosure or filter.';
     vis('.only-star', state.outline === 'STAR'); vis('.only-spout', state.outline === 'TEARDROP');
     vis('.only-tex', state.pattern !== 'NONE'); vis('.only-rep', state.pattern !== 'BANDS' && state.pattern !== 'IMAGE'); vis('.only-img', state.pattern === 'IMAGE');
     document.querySelectorAll('#imgDir button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.v === (state.image_dir || 'OUT')); });
@@ -4763,10 +4869,17 @@ var ClayShapes = (function () {
     pieceColor = new THREE.Color(cssColor('--piece')); glazeColor = new THREE.Color(cssColor('--glaze'));
     handleMat.color = pieceColor.clone();
     if (state.profile) preview();
+    drawBed();
+  }
+  // the bed under the piece: the clay printer's 167 mm plate, or the robot arm's calibrated bed (230 x 212 mm)
+  function bedC() { return isArm() ? [ARM_BED.x / 2, ARM_BED.y / 2] : [83.5, 83.5]; }
+  function drawBed() {
+    if (typeof bedGroup === 'undefined' || !bedGroup) return;
     while (bedGroup.children.length) bedGroup.remove(bedGroup.children[0]);
-    var grid = new THREE.GridHelper(167, 16, new THREE.Color(cssColor('--bed')), new THREE.Color(cssColor('--line')));
+    var hx = isArm() ? ARM_BED.x / 2 : 83.5, hy = isArm() ? ARM_BED.y / 2 : 83.5, size = 2 * Math.max(hx, hy);
+    var grid = new THREE.GridHelper(size, Math.round(size / 10), new THREE.Color(cssColor('--bed')), new THREE.Color(cssColor('--line')));
     bedGroup.add(grid);
-    var sq = new THREE.BufferGeometry().setFromPoints([[-83.5, -83.5], [83.5, -83.5], [83.5, 83.5], [-83.5, 83.5], [-83.5, -83.5]]
+    var sq = new THREE.BufferGeometry().setFromPoints([[-hx, -hy], [hx, -hy], [hx, hy], [-hx, hy], [-hx, -hy]]
       .map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); }));
     bedGroup.add(new THREE.Line(sq, new THREE.LineBasicMaterial({ color: new THREE.Color(cssColor('--bed')) })));
     render();
@@ -4888,10 +5001,10 @@ var ClayShapes = (function () {
         tsec += d / (m[5] || (m[0] === 'print' ? spd : 25));   // a checked print file carries its own speeds
         if (m[0] === 'print' && d > 1e-6) {
           [cur, p].forEach(function (q) {
-            var t = toThree(q[0] - 83.5, q[1] - 83.5, q[2]); seg.push(t[0], t[1], t[2]);
+            var t = toThree(q[0] - bedC()[0], q[1] - bedC()[1], q[2]); seg.push(t[0], t[1], t[2]);
             c.copy(lo).lerp(hi, Math.min(1, q[2] / zmax)); col.push(c.r, c.g, c.b);
           });
-          anim.times.push(tsec); anim.layers.push(layer); anim.ends.push(toThree(p[0] - 83.5, p[1] - 83.5, p[2]));
+          anim.times.push(tsec); anim.layers.push(layer); anim.ends.push(toThree(p[0] - bedC()[0], p[1] - bedC()[1], p[2]));
         }
       }
       cur = p;
@@ -4919,7 +5032,7 @@ var ClayShapes = (function () {
         P.forEach(function (q) { cx += q[0]; cy += q[1]; }); cx /= P.length; cy /= P.length;
         P.forEach(function (q) {
           var dx = q[0] - cx, dy = q[1] - cy, r = Math.hypot(dx, dy) || 1, o = 0.25;    // a hair outside the nozzle line (the piece's surface), so they show without a halo
-          var t = toThree(q[0] + dx / r * o - 83.5, q[1] + dy / r * o - 83.5, q[2]); ls.push(t[0], t[1], t[2]);
+          var t = toThree(q[0] + dx / r * o - bedC()[0], q[1] + dy / r * o - bedC()[1], q[2]); ls.push(t[0], t[1], t[2]);
         });
       });
       if (ls.length) {
@@ -4930,7 +5043,7 @@ var ClayShapes = (function () {
     }
     stopAnim(); showProgress(1);
     if (res.overhangs && res.overhangs.length) {
-      var op = []; res.overhangs.forEach(function (p) { var t = toThree(p[0] - 83.5, p[1] - 83.5, p[2]); op.push(t[0], t[1], t[2]); });
+      var op = []; res.overhangs.forEach(function (p) { var t = toThree(p[0] - bedC()[0], p[1] - bedC()[1], p[2]); op.push(t[0], t[1], t[2]); });
       var og = new THREE.BufferGeometry(); og.setAttribute('position', new THREE.Float32BufferAttribute(op, 3));
       overPts = new THREE.Points(og, new THREE.PointsMaterial({ color: new THREE.Color(cssColor('--warn')), size: 4, sizeAttenuation: false }));
       scene.add(overPts);
@@ -4973,14 +5086,15 @@ var ClayShapes = (function () {
       x = nx; y = ny; z = nz; e = ne;
     });
     if (!printLen) return { ok: false, name: name };
-    var cx = 83.5 - (bb[0] + bb[2]) / 2, cy = 83.5 - (bb[1] + bb[3]) / 2;    // centre the printed part on the plate for viewing
+    var cx = bedC()[0] - (bb[0] + bb[2]) / 2, cy = bedC()[1] - (bb[1] + bb[3]) / 2;    // centre the printed part on the plate for viewing
     raw.forEach(function (m) { if (m[0] !== 'layer') { m[1] += cx; m[2] += cy; } });
     rates.sort(function (a, b) { return a[0] - b[0]; });
     function pct(p) { var tot = 0, acc = 0, i; for (i = 0; i < rates.length; i++) tot += rates[i][1]; for (i = 0; i < rates.length; i++) { acc += rates[i][1]; if (acc >= p * tot) return rates[i][0]; } return rates.length ? rates[rates.length - 1][0] : 0; }
     var layersOut = Object.keys(per).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { var q = per[k]; return { layer: k, speed: q.len / q.t, push: q.e / q.t, z: q.z }; });
     return { ok: true, name: name, moves: raw, size: [bb[2] - bb[0], bb[3] - bb[1], bb[4]], header: header,
       printLen: printLen, travLen: travLen, nTravel: nTravel, eTotal: eTotal, time: tTotal, layers: layersOut,
-      pushMed: pct(0.5), pushPeak: pct(0.95), plate: Math.max(bb[2] - bb[0], bb[3] - bb[1]) > 167 };
+      pushMed: pct(0.5), pushPeak: pct(0.95), plate: Math.max(bb[2] - bb[0], bb[3] - bb[1]) > 167,
+      arm: header.some(function (h) { return /UFACTORY Lite 6/.test(h); }) };
   }
   function drawGChart(g) {
     var cv = document.getElementById('gvChart'), ctx = cv.getContext('2d'), W = cv.width, H = cv.height, n = g.layers.length;
@@ -5007,10 +5121,11 @@ var ClayShapes = (function () {
     document.getElementById('gvName').textContent = name;
     document.getElementById('gvHeader').textContent = g.header.join('\n') || '(no comments at the top of the file)';
     var rows = [
-      ['Size', g.size[0].toFixed(1) + ' x ' + g.size[1].toFixed(1) + ' x ' + g.size[2].toFixed(1) + ' mm' + (g.plate ? '  <span class="warn">bigger than the 167 mm plate</span>' : '')],
+      ['Size', g.size[0].toFixed(1) + ' x ' + g.size[1].toFixed(1) + ' x ' + g.size[2].toFixed(1) + ' mm' + (g.arm ? (g.size[0] > ARM_BED.x || g.size[1] > ARM_BED.y ? '  <span class="warn">bigger than the arm\u2019s bed</span>' : '  (robot arm file)')
+        : (g.plate ? '  <span class="warn">bigger than the 167 mm plate</span>' : ''))],
       ['Layers', String(g.layers.length)],
       ['Print time', fmtMin(g.time) + ' (from the speeds in the file)'],
-      ['Clay path', (g.printLen / 1000).toFixed(1) + ' m, ' + g.nTravel + ' travel moves (' + (g.travLen / 1000).toFixed(1) + ' m)'],
+      [g.arm ? 'Plastic path' : 'Clay path', (g.printLen / 1000).toFixed(1) + ' m, ' + g.nTravel + ' travel moves (' + (g.travLen / 1000).toFixed(1) + ' m)'],
       ['Extrusion', 'E ' + g.eTotal.toFixed(0) + ' in total'],
       ['Push rate', 'typical ' + g.pushMed.toFixed(1) + ' E/s, busiest 5% ' + g.pushPeak.toFixed(1) + ' E/s']];
     document.getElementById('gvStats').innerHTML = rows.map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('');
@@ -5036,7 +5151,9 @@ var ClayShapes = (function () {
   }
   document.getElementById('gvOpen').addEventListener('click', function () {
     if (!gvFile || !gvFile.rec) return;
-    var f = gvFile; closeGview(); openDesignRec(f.rec, f.name);
+    var f = gvFile, armFile = /UFACTORY Lite 6/.test(f.text.slice(0, 600)); closeGview();
+    if (TEACHER) setPrinter(armFile ? 'ARM' : 'CLAY', true);    // an arm file reopens with the arm's settings (teacher only)
+    openDesignRec(f.rec, f.name);
   });
   document.getElementById('gvUpdate').addEventListener('click', function () {
     if (!gvFile) return;
@@ -5800,6 +5917,10 @@ var ClayShapes = (function () {
     return val;
   }
   function clayS() {
+    if (isArm()) return C.settings({ Printer: 'ARM', LayerH: state.LayerH, LineW: state.LineW, Speed: state.Speed, Mix: null, BaseLayers: state.BaseLayers,
+      MaxStep: state.MaxStep, Spiral: state.Spiral, Adaptive: state.adaptive !== false, AdaptMin: 0.6 * state.LayerH, AdaptStep: 0.3 * state.LineW,
+      BaseWeave: !!state.base_weave, TwoLines: !!state.two_lines, WallGap: wallGap(), SkirtLaps: state.SkirtLaps, SkirtGap: 5, FirstSpeed: state.FirstSpeed,
+      BedX: ARM_BED.x, BedY: ARM_BED.y, BedZ: ARM_BED.z, Material: material });   // Material: only so a change re-slices (it's in the header)
     return C.settings({ LayerH: state.LayerH, LineW: state.LineW, Speed: state.Speed, Mix: state.Mix, BaseLayers: state.slab ? 0 : state.BaseLayers,
       MaxStep: state.MaxStep, Spiral: state.Spiral, Adaptive: state.adaptive !== false, BaseWeave: !!state.base_weave, TwoLines: !!state.two_lines, WallGap: wallGap(),
       SkirtLaps: state.SkirtLaps, SkirtGap: 5, FirstSpeed: state.FirstSpeed });
@@ -5941,7 +6062,7 @@ var ClayShapes = (function () {
     var cut = canon(snap()) !== canon(rec.snap);         // the student limits brought something back in
     // the printer settings always start from today's defaults (a design saved before a default changed, e.g. speed
     // 25 -> 20 mm/s in Dec 2026, would otherwise bring the old value back); undo/redo still keep them
-    PRINTER_KEYS.forEach(function (key) { state[key] = CLAY_DEFAULTS[key]; });
+    PRINTER_KEYS.forEach(function (key) { state[key] = printerDefaults()[key]; });
     applyLimits(); syncAll(); changed(true);
     if (untouched) return true;
     var when = new Date(rec.at || Date.now());
@@ -5958,6 +6079,7 @@ var ClayShapes = (function () {
   document.getElementById('keepGoing').addEventListener('click', function () { document.getElementById('restored').hidden = true; });
 
   function changed(now) {
+    if (isArm()) { printerVals.ARM = printerKeyVals(); savePrinter(); }     // the arm's settings, kept for next time
     if (gview) closeGview();                       // changing the design leaves the print file you were checking
     fitCage();
     scheduleHistory();
@@ -6101,10 +6223,23 @@ var ClayShapes = (function () {
           'After firing: the foot is about ' + f1(st.footD) + ' mm across and the rim opening about ' + f1(st.openD) + ' mm across inside. ' +
           'Each piece sits about ' + f1(st.seat) + ' mm down into the one below, so fill wax to at least ' + Math.ceil(st.seat + 5) + ' mm below the rim.';
       }
-      document.getElementById('dims').innerHTML = 'After firing about <strong>' + f(state.width) + ' mm</strong> wide and <strong>' + f(sh.H) +
+      document.getElementById('dims').innerHTML = isArm() ? 'Prints in plastic on the robot arm at its finished size: about <strong>' + f(state.width) +
+        ' mm</strong> wide and <strong>' + f(sh.H) + ' mm</strong> tall.'
+        : 'After firing about <strong>' + f(state.width) + ' mm</strong> wide and <strong>' + f(sh.H) +
         ' mm</strong> tall. Printed ' + f((K - 1) * 100) + '% bigger while wet.';
       applyView();
     } catch (e) { setStatus({ ok: false, info: e.message }); }
+  }
+  function printerNote() {
+    return isArm() ? 'FOR THE ROBOT ARM (UFACTORY Lite 6, robot_print.py) ONLY, plastic: ' + armSettingsText()
+      : 'FOR THE EAZAO POTTER X-1 CLAY PRINTER ONLY - do not run this file on any other printer';
+  }
+  // arm-only notes the engine doesn't make: tilted layers steeper than the nozzle tip's cone, and the near side of the bed
+  function armChecks(res) {
+    var add = function (w) { (res.warnings = res.warnings || []).push(w); res.info += '\n- ' + w; };
+    var t = /(?:layers tilt|top tilts) up to (\d+) deg/.exec(String(res.info));
+    if (t && +t[1] > ARM_TILT) add('NOZZLE TIP: layers tilt up to ' + t[1] + ' deg. With the nozzle pointing straight down, its tip (a cone about 30 deg) ' +
+      'would rub the layer just printed on the high side: robot_print.py check will report the hotend hitting the print. Keep tilts under ' + ARM_TILT + ' deg.');
   }
   function slice() {
     var key = JSON.stringify([spec(), clayS(), state.shrink, state.initials, state.bead, state.bead_amt, state.bead_n, handleCount(), !!(state.two_lines && state.smooth_inner)]);
@@ -6116,11 +6251,12 @@ var ClayShapes = (function () {
         lastKey = key; lastHandle = null; showHandle(); setPath(lastRes); applyView(); setStatus(lastRes); drawBottom(lastRes);
         return;
       }
-      lastRes = C.generate(sh.clay_slicer(K), 0, sh.H * K, clayS(), { top: sh.clay_top(K), initials: state.slab ? '' : state.initials, flow: beadFn(sh),
+      lastRes = C.generate(sh.clay_slicer(K), 0, sh.H * K, clayS(), { top: sh.clay_top(K), initials: state.slab && !isArm() ? '' : state.initials, flow: beadFn(sh),
         inner_slicer: state.two_lines && state.smooth_inner ? (innerSpec() ? new S.Shape(innerSpec(), 400).clay_slicer(K) : sh.clay_slicer(K, true)) : null,
         pad: sh.handle && state.handle_pad !== false ? sh.handle_pad(K) : null,
-        note: 'FOR THE EAZAO POTTER X-1 CLAY PRINTER ONLY - do not run this file on any other printer',
+        note: printerNote(),
         source: 'Clay Studio ' + (S.PRESETS[presetKey] ? S.PRESETS[presetKey].label : '') });
+      if (lastRes.ok && isArm()) armChecks(lastRes);
       lastKey = key;
       if (lastRes.ok && sh.stack && !sh.stack.ok) (lastRes.warnings = lastRes.warnings || []).push('STACK: shoulder too narrow');
       if (lastRes.ok && !TEACHER && steep > RIM_STUDENT) (lastRes.warnings = lastRes.warnings || []).push('RIM: ' + Math.round(steep));
@@ -6170,7 +6306,7 @@ var ClayShapes = (function () {
     handlePaths = sh.handle ? sh.handle_paths(K) : null;
     lastHandle = null;
     if (handlePaths) {
-      var opts = { note: 'FOR THE EAZAO POTTER X-1 CLAY PRINTER ONLY - do not run this file on any other printer',
+      var opts = { note: printerNote(),
         source: 'Clay Studio ' + (S.PRESETS[presetKey] ? S.PRESETS[presetKey].label : '') + ' - handle, printed lying flat' };
       var one = C.generate_flat(handlePaths, sh.handle.width * K, clayS(), opts);
       var lay = handleLayout(handlePaths, 99);
@@ -6228,7 +6364,7 @@ var ClayShapes = (function () {
   }
   function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); }
   var BARREL_ML = 400;     // a 500 ml barrel filled about 80%
-  function overBarrel(res) { return !!res && res.ok && (res.clay_ml || 0) > BARREL_ML; }
+  function overBarrel(res) { return !!res && res.ok && res.printer !== 'ARM' && (res.clay_ml || 0) > BARREL_ML; }
   function blocked(res) {
     if (TEACHER || !res || !res.ok) return false;
     return overBarrel(res) || (res.warnings || []).some(function (w) { return /^(Steep overhang|OFF THE BED|TOO TALL|Non-planar top: thinnest|Wavy layers: thinnest|Layer height: thinnest|STACK:|RIM:|LAYERS:)/.test(w); });
@@ -6258,6 +6394,24 @@ var ClayShapes = (function () {
       g.lineTo(W / 2 + (sg[2] - mx) * sc, W / 2 + (sg[3] - my) * sc);
     });
     g.stroke();
+  }
+  // the same warnings for the robot arm (plastic): what changes is the material, the bed and the line
+  function plainArm(w) {
+    var m;
+    if ((m = /^Steep overhang .*worst at layer (\d+): steps ([\d.]+) mm \((\d+)% .*~(\d+) deg/.exec(w)))
+      return 'The wall leans too quickly at layer ' + m[1] + ': each layer steps ' + m[2] + ' mm (' + m[3] + '% of the line, about ' + m[4] +
+        '\u00b0). Plastic past about 45\u00b0 sags or curls without support. Make the side shape change more gradually there, or use less twist or a shallower pattern.';
+    if (/^OFF THE BED/.test(w)) return 'Too big for the arm\u2019s bed (' + Math.round(ARM_BED.x) + ' \u00d7 ' + Math.round(ARM_BED.y) + ' mm). Make it narrower.';
+    if (/^TOO TALL/.test(w)) return 'Taller than ' + ARM_BED.z + ' mm, the most cleared for the arm so far. Make it shorter.';
+    if ((m = /^NOZZLE TIP: layers tilt up to (\d+)/.exec(w)))
+      return 'The layers tilt up to ' + m[1] + '\u00b0. The nozzle points straight down and its tip is a cone of about 30\u00b0, so on the high side it would rub ' +
+        'the layer it just printed (robot_print.py\u2019s check will flag it). Keep tilts under ' + ARM_TILT + '\u00b0: a smaller rim dip, fewer waves or less rise.';
+    if ((m = /^(?:Top tilts|Layers tilt) up to (\d+)/.exec(w)))
+      return 'The layers tilt up to ' + m[1] + '\u00b0 in places. The arm can print it, but watch that the nozzle doesn\u2019t brush the high side as it goes round.';
+    if (/^Very small piece/.test(w)) return 'This is very small: details narrower than the ' + state.LineW + ' mm plastic line will disappear.';
+    if (/^Narrow base/.test(w)) return 'The foot is narrow for how tall this is, so it could wobble or come loose while printing. Widen the bottom of the side shape.';
+    if (/^Base outline is not/.test(w)) return 'The foot is an unusual shape, so it\u2019s filled with straight lines instead of rings. It still prints fine.';
+    return w;
   }
   function plain(w) {          // the slicer's warnings, said for potters rather than 3D printers
     var m;
@@ -6299,10 +6453,25 @@ var ClayShapes = (function () {
     el.classList.remove('checking'); el.dataset.filled = '1';
     if (!res.ok) { document.getElementById('dlG').disabled = true; el.innerHTML = '<div class="headline"><span class="state warn">Not printable yet</span></div><ul><li>' + esc(res.info) + '</li></ul>'; return; }
     var w = (res.warnings || []).slice(), blk = blocked(res);
+    if (res.printer === 'ARM' && w.some(function (x) { return /^NOZZLE TIP/.test(x); }))     // the arm's own tilt note says it better
+      w = w.filter(function (x) { return !/^(?:Top tilts|Layers tilt) up to/.test(x); });
     if (overBarrel(res)) w.unshift('BARREL: needs about ' + Math.round(res.clay_ml) + ' ml of clay');
     document.getElementById('dlG').disabled = blk;
     var ml = res.clay_ml || res.clay_m * state.LayerH * state.LineW, perBarrel = Math.floor(400 / Math.max(ml, 1));
     var head = blk ? 'Needs a change before it can print' : (w.length ? 'Ready to print, with ' + (w.length > 1 ? w.length + ' notes' : 'a note') : 'Ready to print');
+    if (res.printer === 'ARM') {                          // plastic on the robot arm: grams of filament, no barrels, no shrinkage
+      var htmlA = '<div class="headline"><span class="state ' + (blk ? 'warn' : 'ok') + '">' + head + ' on the robot arm</span></div>' +
+        '<div class="metrics">' +
+        '<span><b>about ' + Math.max(1, Math.round(res.minutes)) + ' min</b> printing</span>' +
+        '<span><b>about ' + Math.max(1, Math.round(res.plastic_g)) + ' g</b> of ' + esc(material) + '</span>' +
+        '<span>printed ' + C.fixed(res.size[0], 0) + ' \u00d7 ' + C.fixed(res.size[1], 0) + ' \u00d7 ' + C.fixed(res.size[2], 0) + ' mm (finished size)</span></div>';
+      if (w.length) htmlA += '<ul>' + w.map(function (x) { return '<li>' + esc(plainArm(x)) + '</li>'; }).join('') + '</ul>';
+      htmlA += '<details><summary>Planning notes and full printer report</summary><p class="note">Times are printing only, at the speeds set here. ' +
+        'robot_print.py adds a little for each lift between runs and slows any move the hotend can’t melt fast enough (its Check toolpath gives its own time). ' +
+        'Grams assume about 1.25 g/cm³ (PLA 1.24, PETG 1.27).</p><pre>' + esc(res.info) + '</pre></details>';
+      el.innerHTML = htmlA;
+      return;
+    }
     var html = '<div class="headline"><span class="state ' + (blk ? 'warn' : 'ok') + '">' + head + '</span></div>' +
       '<div class="metrics">' +
       '<span><b>about ' + Math.max(1, Math.round(res.minutes)) + ' min</b> printing</span>' +
@@ -6318,7 +6487,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.12.11g';
+  var APP_VERSION = '2026.12.14';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),
@@ -6352,7 +6521,7 @@ var ClayShapes = (function () {
     var out = lines.slice(), i = 0;
     while (i < out.length && i < 12 && !/^; source:/.test(out[i])) i++;
     out.splice(i < out.length ? i + 1 : 1, 0, '; made with: Clay Studio ' + APP_VERSION + ' | saved ' + st.text + ' | file ' + name);
-    if (state.slab) out.splice(i < out.length ? i + 2 : 2, 0, '; PRINT ONTO A SLAB: no base in this file. Touch off Z on top of the slab before starting.');
+    if (state.slab && !isArm()) out.splice(i < out.length ? i + 2 : 2, 0, '; PRINT ONTO A SLAB: no base in this file. Touch off Z on top of the slab before starting.');
     else if (state.base_weave) out.splice(i < out.length ? i + 2 : 2, 0, '; BASE: woven (test) - the middle base layer is straight lines crossing the rings');
     if (state.two_lines) out.splice(i < out.length ? i + 2 : 2, 0, '; WALLS: two lines ' + Math.round(wallGap() * 100) + '% of a line apart (about ' + ((state.LineW || 3) * (1 + wallGap())).toFixed(1) + ' mm thick)' + (state.smooth_inner ? ', smooth inner line' : ''));
     out.splice(i < out.length ? i + 2 : 2, 0, '; design: inside this file (Open design rebuilds it, ready to change and save again)');
@@ -6480,9 +6649,14 @@ var ClayShapes = (function () {
   document.getElementById('dlG').addEventListener('click', function () {
     if (JSON.stringify([spec(), clayS(), state.shrink, state.initials, state.bead, state.bead_amt, state.bead_n, handleCount(), !!(state.two_lines && state.smooth_inner)]) !== lastKey) { clearTimeout(tSlice); slice(); }
     if (!lastRes || !lastRes.ok || blocked(lastRes)) { alert('This shape can’t be printed yet — see the message under the picture.'); return; }
-    var st = stampNow(), name = chosenName(st, printMinutes());
+    var st = stampNow(), name = chosenName(st, printMinutes()) + (isArm() ? '_arm' : '');
     download(name + '.gcode', stamped(lastRes.gcode, name, st).join('\n') + '\n', 'text/plain');
     recentAdd(name, st);
+    if (isArm()) {
+      document.getElementById('saved').textContent = 'Saved ' + name + '.gcode to your Downloads folder. Next: on the robot panel’s 3D print page, Add a file, set ' +
+        armSettingsText() + ', then Check toolpath + arm reach, an air run, and the print, standing at the E-stop.';
+      return;
+    }
     document.getElementById('saved').textContent = 'Saved ' + name + '.gcode to your Downloads folder. Next: copy it to the printer\u2019s SD card (see “From file to finished piece”).' +
       (lastHandle && lastHandle.ok ? ' Save the handle print file too: it prints separately.' : '');
   });
