@@ -4243,7 +4243,8 @@ var ClayShapes = (function () {
     SkirtLaps: 2, FirstSpeed: 10, wall_gap: 70 };
   var ARM_BED = { x: 230.1, y: 212.4, z: 150 };          // bed.json on the Pi (Dec 2 calibration); z = a cautious height until reach is checked
   var ARM_RANGES = { LayerH: [0.2, 0.8, 0.05], LineW: [0.9, 1.6, 0.05], Speed: [5, 40, 1], FirstSpeed: [5, 40, 1], BaseLayers: [0, 8, 1], MaxStep: [20, 80, 1] };
-  var ARM_TILT = 28;                                       // deg: a flat-on nozzle tip cone (about 30 deg) clips layers tilted more than this
+  var ARM_TILT = 24;                                       // deg: the nozzle points straight down; its tip cone (~30 deg) and the cooling duct
+                                                           // (7.6 mm up at 12.5 mm out, 13.8 mm up at 28 mm out: ~24 deg) clip layers tilted more
   var MATERIALS = {
     PLA: { temp: 215, fan: 0.6, note: 'PLA: the easier one to start with' },
     PETG: { temp: 240, fan: 0.3, note: 'PETG: slower fan, and expect a little stringing on travels' } };
@@ -4474,6 +4475,10 @@ var ClayShapes = (function () {
   document.querySelectorAll('#material button').forEach(function (b) {
     b.addEventListener('click', function () { material = b.dataset.v; savePrinter(); syncAll(); changed(); });
   });
+  function armSettingsLine() {
+    var m = MATERIALS[material];
+    return 'nozzle=1.0 head=rapido material=' + material + ' temp=' + m.temp + ' fan=' + m.fan + ' tilt=none';
+  }
   function armSettingsText() {
     var m = MATERIALS[material];
     return 'nozzle 1.0 mm, head Rapido 2 UHF, ' + material + ' at ' + m.temp + ' \u00b0C, part fan ' + m.fan + ', tilt off';
@@ -6238,7 +6243,7 @@ var ClayShapes = (function () {
   function armChecks(res) {
     var add = function (w) { (res.warnings = res.warnings || []).push(w); res.info += '\n- ' + w; };
     var t = /(?:layers tilt|top tilts) up to (\d+) deg/.exec(String(res.info));
-    if (t && +t[1] > ARM_TILT) add('NOZZLE TIP: layers tilt up to ' + t[1] + ' deg. With the nozzle pointing straight down, its tip (a cone about 30 deg) ' +
+    if (t && +t[1] > ARM_TILT) add('NOZZLE TIP: layers tilt up to ' + t[1] + ' deg. With the nozzle pointing straight down, its tip and the cooling duct ' +
       'would rub the layer just printed on the high side: robot_print.py check will report the hotend hitting the print. Keep tilts under ' + ARM_TILT + ' deg.');
   }
   function slice() {
@@ -6404,8 +6409,8 @@ var ClayShapes = (function () {
     if (/^OFF THE BED/.test(w)) return 'Too big for the arm\u2019s bed (' + Math.round(ARM_BED.x) + ' \u00d7 ' + Math.round(ARM_BED.y) + ' mm). Make it narrower.';
     if (/^TOO TALL/.test(w)) return 'Taller than ' + ARM_BED.z + ' mm, the most cleared for the arm so far. Make it shorter.';
     if ((m = /^NOZZLE TIP: layers tilt up to (\d+)/.exec(w)))
-      return 'The layers tilt up to ' + m[1] + '\u00b0. The nozzle points straight down and its tip is a cone of about 30\u00b0, so on the high side it would rub ' +
-        'the layer it just printed (robot_print.py\u2019s check will flag it). Keep tilts under ' + ARM_TILT + '\u00b0: a smaller rim dip, fewer waves or less rise.';
+      return 'The layers tilt up to ' + m[1] + '\u00b0. The nozzle points straight down, so on the high side its tip and the cooling duct (which reaches 28 mm out) ' +
+        'would rub the layer it just printed (robot_print.py\u2019s check will flag it). Keep tilts under ' + ARM_TILT + '\u00b0: a smaller rim dip, fewer waves or less rise.';
     if ((m = /^(?:Top tilts|Layers tilt) up to (\d+)/.exec(w)))
       return 'The layers tilt up to ' + m[1] + '\u00b0 in places. The arm can print it, but watch that the nozzle doesn\u2019t brush the high side as it goes round.';
     if (/^Very small piece/.test(w)) return 'This is very small: details narrower than the ' + state.LineW + ' mm plastic line will disappear.';
@@ -6487,7 +6492,7 @@ var ClayShapes = (function () {
   // ---------- version, file names and design files ----------
   // APP_VERSION is the date this page was last changed. It goes into every print file (with the date and time the
   // file was saved), so a print can always be traced back to the version of Clay Studio that made it.
-  var APP_VERSION = '2026.12.14';
+  var APP_VERSION = '2026.12.14b';
   document.getElementById('appVersion').textContent = 'Clay Studio version ' + APP_VERSION + ' \u00b7 engine ' + (C.VERSION || '2.5');
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function stampNow() { var d = new Date(); return { name: pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes()),
@@ -6521,6 +6526,8 @@ var ClayShapes = (function () {
     var out = lines.slice(), i = 0;
     while (i < out.length && i < 12 && !/^; source:/.test(out[i])) i++;
     out.splice(i < out.length ? i + 1 : 1, 0, '; made with: Clay Studio ' + APP_VERSION + ' | saved ' + st.text + ' | file ' + name);
+    // the robot panel reads this line and fills in its print settings (RobotArmPrinter: robot_print.file_header)
+    if (isArm()) out.splice(i < out.length ? i + 2 : 2, 0, '; arm settings: ' + armSettingsLine());
     if (state.slab && !isArm()) out.splice(i < out.length ? i + 2 : 2, 0, '; PRINT ONTO A SLAB: no base in this file. Touch off Z on top of the slab before starting.');
     else if (state.base_weave) out.splice(i < out.length ? i + 2 : 2, 0, '; BASE: woven (test) - the middle base layer is straight lines crossing the rings');
     if (state.two_lines) out.splice(i < out.length ? i + 2 : 2, 0, '; WALLS: two lines ' + Math.round(wallGap() * 100) + '% of a line apart (about ' + ((state.LineW || 3) * (1 + wallGap())).toFixed(1) + ' mm thick)' + (state.smooth_inner ? ', smooth inner line' : ''));
